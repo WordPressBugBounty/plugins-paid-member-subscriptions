@@ -269,7 +269,14 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 <?php
 $pms_get_all_plugins    = get_plugins();
-$pms_get_active_plugins = get_option( 'active_plugins' );
+$pms_get_active_plugins = get_option( 'active_plugins', array() );
+
+if ( ! is_array( $pms_get_all_plugins ) )
+    $pms_get_all_plugins = array();
+
+if ( ! is_array( $pms_get_active_plugins ) )
+    $pms_get_active_plugins = array();
+
 $ajax_nonce             = wp_create_nonce( 'pms-activate-addon' );
 ?>
 <div class="wrap pms-wrap pms-add-ons-wrap">
@@ -284,6 +291,9 @@ $ajax_nonce             = wp_create_nonce( 'pms-activate-addon' );
         $trp_add_on_is_network_active = 0;
         // Check to see if add-on is in the plugins folder
         foreach ($pms_get_all_plugins as $pms_plugin_key => $pms_plugin) {
+            if ( empty( $pms_plugin['Name'] ) || empty( $pms_plugin['AuthorName'] ) )
+                continue;
+
             if( strtolower($pms_plugin['Name']) == strtolower( 'TranslatePress - Multilingual' ) && strpos(strtolower($pms_plugin['AuthorName']), strtolower('Cozmoslabs')) !== false) {
                 $trp_add_on_exists = 1;
                 if (in_array($pms_plugin_key, $pms_get_active_plugins)) {
@@ -342,7 +352,7 @@ $ajax_nonce             = wp_create_nonce( 'pms-activate-addon' );
                 }
                 ?>
                 <div class="spinner"></div>
-                <span class="pms-add-on-user-messages pms-error-manual-install"><?php printf(esc_html__('Could not install plugin. Retry or <a href="%s" target="_blank">install manually</a>.', 'paid-member-subscriptions'), esc_url( 'https://www.wordpress.org/plugins/translatepress-multilingual' )) ?></a>.</span>
+                <span class="pms-add-on-user-messages pms-error-manual-install"><?php printf(esc_html__('Could not install plugin. Retry or <a href="%s" target="_blank">install manually</a>.', 'paid-member-subscriptions'), esc_url( 'https://www.wordpress.org/plugins/translatepress-multilingual' )) ?></span>
             </div>
         </div>
 
@@ -353,6 +363,9 @@ $ajax_nonce             = wp_create_nonce( 'pms-activate-addon' );
         $pb_add_on_is_network_active = 0;
         // Check to see if add-on is in the plugins folder
         foreach ($pms_get_all_plugins as $pms_plugin_key => $pms_plugin) {
+            if ( empty( $pms_plugin['Name'] ) || empty( $pms_plugin['AuthorName'] ) )
+                continue;
+
             if( in_array( strtolower($pms_plugin['Name']), array( strtolower( 'Profile Builder' ), strtolower( 'Profile Builder Hobbyist' ), strtolower( 'Profile Builder Pro' ) ) ) && strpos(strtolower($pms_plugin['AuthorName']), strtolower('Cozmoslabs')) !== false) {
                 $pb_add_on_exists = 1;
                 if (in_array($pms_plugin_key, $pms_get_active_plugins)) {
@@ -414,7 +427,7 @@ $ajax_nonce             = wp_create_nonce( 'pms-activate-addon' );
                 }
                 ?>
                 <div class="spinner"></div>
-                <span class="pms-add-on-user-messages pms-error-manual-install"><?php printf(esc_html__('Could not install plugin. Retry or <a href="%s" target="_blank">install manually</a>.', 'paid-member-subscriptions'), esc_url( 'http://www.wordpress.org/plugins/profile-builder' )) ?></a>.</span>
+                <span class="pms-add-on-user-messages pms-error-manual-install"><?php printf(esc_html__('Could not install plugin. Retry or <a href="%s" target="_blank">install manually</a>.', 'paid-member-subscriptions'), esc_url( 'https://wordpress.org/plugins/profile-builder/' )) ?></span>
             </div>
         </div>
 
@@ -425,7 +438,10 @@ $ajax_nonce             = wp_create_nonce( 'pms-activate-addon' );
         $wp_webhook_add_on_is_network_active = 0;
         // Check to see if add-on is in the plugins folder
         foreach ($pms_get_all_plugins as $pms_plugin_key => $pms_plugin) {
-            if( strtolower($pms_plugin['Name']) == strtolower( 'Wp Webhooks' ) && strpos(strtolower($pms_plugin['AuthorName']), strtolower('Ironikus')) !== false) {
+            if ( empty( $pms_plugin['Name'] ) || empty( $pms_plugin['AuthorName'] ) )
+                continue;
+
+            if( strtolower($pms_plugin['Name']) == strtolower( 'Wp Webhooks' ) && ( strpos(strtolower($pms_plugin['AuthorName']), strtolower('Cozmoslabs')) !== false || strpos(strtolower($pms_plugin['AuthorName']), strtolower('Ironikus')) !== false ) ) {
                 $wp_webhook_add_on_exists = 1;
                 if (in_array($pms_plugin_key, $pms_get_active_plugins)) {
                     $wp_webhook_add_on_is_active = 1;
@@ -445,7 +461,7 @@ $ajax_nonce             = wp_create_nonce( 'pms-activate-addon' );
                     <img src="<?php echo esc_url( PMS_PLUGIN_DIR_URL . 'assets/images/addons/wp-webhooks-banner.svg' ); ?>" style="max-height: 80px; ">
                 </a>
                 <h3 class="pms-add-on-title">
-                    <a target="_blank" href="https://wordpress.org/plugins/WP Webhooks/">WP Webhooks Automations</a>
+                    <a target="_blank" href="https://wordpress.org/plugins/wp-webhooks/">WP Webhooks Automations</a>
                 </h3>
                 <h3 class="pms-add-on-price"><?php  esc_html_e( 'Free', 'paid-member-subscriptions' ) ?></h3>
                 <p class="pms-add-on-description">
@@ -462,7 +478,7 @@ $ajax_nonce             = wp_create_nonce( 'pms-activate-addon' );
                         echo '<a class="pms-add-on-activate right button button-secondary" href="' . esc_attr( $plugin_file ) . '" data-nonce="' . esc_attr( $ajax_nonce ) . '">' . esc_html__('Activate', 'paid-member-subscriptions') . '</a>';
 
                         // If add-on is network activated don't allow deactivation
-                    } elseif (!$trp_add_on_is_network_active) {
+                    } elseif (!$wp_webhook_add_on_is_network_active) {
                         echo '<a class="pms-add-on-deactivate right button button-secondary" href="' . esc_attr( $plugin_file ) . '" data-nonce="' . esc_attr( $ajax_nonce ) . '">' . esc_html__('Deactivate', 'paid-member-subscriptions') . '</a>';
                     }
 
@@ -483,7 +499,7 @@ $ajax_nonce             = wp_create_nonce( 'pms-activate-addon' );
                 }
                 ?>
                 <div class="spinner"></div>
-                <span class="pms-add-on-user-messages pms-error-manual-install"><?php printf(esc_html__('Could not install plugin. Retry or <a href="%s" target="_blank">install manually</a>.', 'paid-member-subscriptions'), esc_url( 'https://www.wordpress.org/plugins/translatepress-multilingual' )) ?></a>.</span>
+                <span class="pms-add-on-user-messages pms-error-manual-install"><?php printf(esc_html__('Could not install plugin. Retry or <a href="%s" target="_blank">install manually</a>.', 'paid-member-subscriptions'), esc_url( 'https://wordpress.org/plugins/wp-webhooks/' )) ?></span>
             </div>
         </div>
 

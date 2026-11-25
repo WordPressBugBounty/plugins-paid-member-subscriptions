@@ -237,7 +237,8 @@ function pms_in_dc_output_apply_discount_message() {
         $user_checked_auto_renew = true;
 
     // Pay What You Want Pricing is enabled for the selected plan
-    if ( !empty( $_POST['pwyw_price'] ) )
+    // - a price of 0 is a valid choice, so only a missing or non-numeric price keeps the plan price, as in pms_calculate_payment_amount()
+    if ( isset( $_POST['pwyw_price'] ) && is_numeric( sanitize_text_field( $_POST['pwyw_price'] ) ) )
         $pwyw_price = sanitize_text_field( $_POST['pwyw_price'] );
 
     // Assemble the response
@@ -419,6 +420,10 @@ function pms_in_dc_process_checkout_validation_payment_gateway() {
     if( false == $discount_code )
         return;
 
+    // The payment skips a code that is expired, used up or not valid for the plan, so such a code cannot make the checkout free
+    if( ! empty( pms_in_dc_get_discount_error( $discount_code->code, pms_in_dc_collect_request_subscription_plan_ids() ) ) )
+        return;
+
     // User checked auto-renew checkbox on checkout
     $user_checked_auto_renew = ( ! empty( $_POST['recurring'] ) ? true : false );
 
@@ -490,7 +495,15 @@ function pms_in_dc_register_payment_data_after_discount( $payment_data, $payment
                 $form_location = PMS_Form_Handler::get_request_form_location();
 
                 if( !is_user_logged_in() || in_array( $form_location, apply_filters( 'pms_checkout_signup_fee_form_locations', array( 'register', 'new_subscription', 'retry_payment', 'register_email_confirmation', 'change_subscription', 'wppb_register' ) ) ) ){
-                    $signup_fee_amount = (float)$subscription_plan->sign_up_fee;
+                    $request_data = array( 'form_location' => $form_location );
+
+                    // the amount is already converted, so the fee kept out of the discount has to be in the same currency
+                    // - Multiple Currencies builds the amount in the currency it records on the payment, the default one for a currency PayPal does not accept
+                    // - a Pay What You Want amount holds the fee pms_in_pwyw_modify_payment_data_price() resolved without a currency, while the payment still records the default one
+                    if( !empty( $payment_data['currency'] ) && !( function_exists( 'pms_in_pwyw_pricing_enabled' ) && pms_in_pwyw_pricing_enabled( $subscription_plan_id ) ) )
+                        $request_data['currency'] = $payment_data['currency'];
+
+                    $signup_fee_amount = (float) apply_filters( 'pms_calculate_signup_fee_amount', (float)$subscription_plan->sign_up_fee, $subscription_plan, $request_data );
                 }
             }
         }
@@ -594,7 +607,15 @@ add_action( 'pms_checkout_error_before_redirect', 'pms_in_dc_maybe_set_payment_t
  */
 function pms_in_dc_modify_subscription_data_billing_amount( $subscription_data = array(), $checkout_data = array() ) {
 
-    if ( empty( $_POST['discount_code'] ) )
+    // A webhook, an off-site return or a resumed payment rebuilds the subscription data from the checkout data saved on the payment,
+    // which holds the code the buyer paid with. A resumed payment also posts the form, but the saved code is the one that was priced.
+    $saved_code = ! empty( $checkout_data['discount_code'] );
+
+    if ( $saved_code )
+        $discount_code = sanitize_text_field( $checkout_data['discount_code'] );
+    elseif ( ! empty( $_POST['discount_code'] ) )
+        $discount_code = sanitize_text_field( $_POST['discount_code'] );
+    else
         return $subscription_data;
 
     if( empty( $subscription_data ) )
@@ -604,7 +625,21 @@ function pms_in_dc_modify_subscription_data_billing_amount( $subscription_data =
         return $subscription_data;
 
     // Get discount
-    $discount = pms_in_get_discount_by_code( sanitize_text_field( $_POST['discount_code'] ) );
+    if ( $saved_code ) {
+
+        // Completing the payment counts the use before this runs, which deactivates a code that reached its maximum uses
+        $discount_posts = get_posts( array(
+            'post_type'   => 'pms-discount-codes',
+            'post_status' => 'any',
+            'meta_key'    => 'pms_discount_code',
+            'meta_value'  => $discount_code,
+            'numberposts' => 1,
+        ) );
+
+        $discount = ! empty( $discount_posts ) ? pms_in_get_discount( $discount_posts[0] ) : false;
+
+    } else
+        $discount = pms_in_get_discount_by_code( $discount_code );
 
     if( false == $discount )
         return $subscription_data;
@@ -645,15 +680,17 @@ function pms_in_dc_modify_subscription_data_billing_amount( $subscription_data =
         $subscription_data['billing_amount'] = $discounted_amount;
 
     /**
-     * If the subscription does not have a billing amount set, calculate if based on the attached
-     * subscription plan's price
+     * Otherwise the billing amount is left as it is, and the discounted value only decides whether the subscription is unlimited.
+     * Without a payment gateway the billing amount already holds what the buyer pays (converted by Multiple Currencies
+     * or entered with Pay What You Want). With a gateway it is empty only for a price of 0, and the plan price decides,
+     * so a checkout that still owes a sign-up fee is not activated before it is paid.
      *
      */
     } else {
 
-        $subscription_plan = pms_get_subscription_plan( $subscription_data['subscription_plan_id'] );
+        $amount = empty( $subscription_data['payment_gateway'] ) ? (float) $subscription_data['billing_amount'] : (float) pms_get_subscription_plan( $subscription_data['subscription_plan_id'] )->price;
 
-        $discounted_amount = pms_in_calculate_discounted_amount( $subscription_plan->price, $discount );
+        $discounted_amount = pms_in_calculate_discounted_amount( $amount, $discount );
 
     }
 
@@ -664,8 +701,10 @@ function pms_in_dc_modify_subscription_data_billing_amount( $subscription_data =
      */
     if( $discounted_amount == 0 ) {
 
-        $subscription_data['expiration_date'] = '';
-        $subscription_data['status']          = 'active';
+        $subscription_data['expiration_date']       = '';
+        $subscription_data['billing_duration']      = '';
+        $subscription_data['billing_duration_unit'] = '';
+        $subscription_data['billing_next_payment']  = '';
 
     }
 

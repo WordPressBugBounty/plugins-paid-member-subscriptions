@@ -282,10 +282,36 @@ function pms_save_gdpr_field_for_logged_in_users( $id, $data, $old_data ) {
         $subscription_plan_id = absint( $old_data['subscription_plan_id'] );
     }
 
-    if( isset( $_POST['user_consent_logged_in'] ) && $_POST['user_consent_logged_in'] === '1' ) {
-        update_user_meta( $user_id, 'pms_gdpr_user_consent_for_' . $subscription_plan_id, 'yes' );
-        update_user_meta( $user_id, 'pms_gdpr_user_consent_time_for_' . $subscription_plan_id, time() );
-    }
+    pms_save_gdpr_consent_for_logged_in_user( $user_id, $subscription_plan_id );
+}
+
+/**
+ * Save the GDPR consent of a logged in user before the checkout is sent to the payment gateway
+ *
+ * @param array $payment_gateway_data
+ */
+add_action( 'pms_register_payment', 'pms_save_gdpr_field_for_logged_in_users_on_checkout' );
+function pms_save_gdpr_field_for_logged_in_users_on_checkout( $payment_gateway_data ) {
+
+    if( empty( $payment_gateway_data['user_id'] ) || empty( $payment_gateway_data['subscription_plan_id'] ) )
+        return;
+
+    pms_save_gdpr_consent_for_logged_in_user( absint( $payment_gateway_data['user_id'] ), absint( $payment_gateway_data['subscription_plan_id'] ) );
+}
+
+/**
+ * Save the GDPR consent given by a logged in user for a subscription plan
+ *
+ * @param int $user_id
+ * @param int $subscription_plan_id
+ */
+function pms_save_gdpr_consent_for_logged_in_user( $user_id, $subscription_plan_id ) {
+
+    if( !isset( $_POST['user_consent_logged_in'] ) || $_POST['user_consent_logged_in'] !== '1' )
+        return;
+
+    update_user_meta( $user_id, 'pms_gdpr_user_consent_for_' . $subscription_plan_id, 'yes' );
+    update_user_meta( $user_id, 'pms_gdpr_user_consent_time_for_' . $subscription_plan_id, time() );
 }
 
 //hook into the wp export compatibility

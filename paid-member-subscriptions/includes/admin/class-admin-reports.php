@@ -123,6 +123,9 @@ Class PMS_Submenu_Page_Reports extends PMS_Submenu_Page {
      */
     public function process_data() {
 
+        if( ! pms_current_user_can_access_area( 'pms-reports-page' ) )
+            return;
+
         // Get current actions
         $action = !empty( $_REQUEST['pms-action'] ) ? sanitize_text_field( $_REQUEST['pms-action'] ) : '';
 

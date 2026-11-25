@@ -132,7 +132,7 @@ class PMS_Admin_Bar_Widget {
             $title = $area_data['title'];
 
             if ( $area_slug === 'pms-dashboard-page' && $this->has_issues() ) {
-                $title  = __( 'Issues', 'paid-member-subscriptions' );
+                $title  = __( 'Notifications', 'paid-member-subscriptions' );
                 $title .= ' <span class="pms-notification-badge">' . esc_html( $this->get_issue_count() ) . '</span>';
             }
 

@@ -230,6 +230,7 @@
 <?php __("Update payment method", "paid-member-subscriptions"); ?>
 <?php __("You must be logged in to view the comments.", "paid-member-subscriptions"); ?>
 <?php __("Comments are restricted for your membership level.", "paid-member-subscriptions"); ?>
+<?php __("Sorry, you are not allowed to read this comment.", "paid-member-subscriptions"); ?>
 <?php __("You do not have access to this content. You need the proper subscription.", "paid-member-subscriptions"); ?>
 <?php __("You do not have access to this content. You need to create an account.", "paid-member-subscriptions"); ?>
 <?php __("Thank you for your payment. The subscription may take a while to get activated.", "paid-member-subscriptions"); ?>
@@ -941,8 +942,68 @@
 <?php __("Dashboard", "paid-member-subscriptions"); ?>
 <?php __("Members", "paid-member-subscriptions"); ?>
 <?php __("Reports", "paid-member-subscriptions"); ?>
-<?php __("Issues", "paid-member-subscriptions"); ?>
+<?php __("Notifications", "paid-member-subscriptions"); ?>
 <?php __("Memberships", "paid-member-subscriptions"); ?>
+<?php __("Translate your Paid Member Subscriptions checkout with a WordPress translation plugin that anyone can use.", "paid-member-subscriptions"); ?>
+<?php __("It offers a simpler way to translate WordPress sites, with full support for WooCommerce and site builders.", "paid-member-subscriptions"); ?>
+<?php __("Capture more user information on the registration form with the help of Profile Builder's custom user profile fields.", "paid-member-subscriptions"); ?>
+<?php __("Add an Email Confirmation process to verify your customers accounts.", "paid-member-subscriptions"); ?>
+<?php __("Easily create powerful no-code automations that connect your WordPress website, plugins and apps together.", "paid-member-subscriptions"); ?>
+<?php __("LearnDash", "paid-member-subscriptions"); ?>
+<?php __("Generate revenue from your LMS website by selling access to courses through single or recurring payments. Restrict content of courses, lessons and quizzes to members.", "paid-member-subscriptions"); ?>
+<?php __("Global Content Restriction", "paid-member-subscriptions"); ?>
+<?php __("Easy way to add global content restriction rules to subscription plans, based on post type, taxonomy and terms.", "paid-member-subscriptions"); ?>
+<?php __("Email Reminders", "paid-member-subscriptions"); ?>
+<?php __("Create multiple automated email reminders that are sent to members before or after certain events take place (subscription expires, subscription activated etc.)", "paid-member-subscriptions"); ?>
+<?php __("Navigation Menu Filtering", "paid-member-subscriptions"); ?>
+<?php __("Dynamically display menu items based on logged-in status as well as selected subscription plans.", "paid-member-subscriptions"); ?>
+<?php __("bbPress", "paid-member-subscriptions"); ?>
+<?php __("Integrate Paid Member Subscriptions with the popular forums plugin, bbPress.", "paid-member-subscriptions"); ?>
+<?php __("Fixed Period Membership", "paid-member-subscriptions"); ?>
+<?php __("The Fixed Period Membership Add-On allows your Subscriptions to end at a specific date.", "paid-member-subscriptions"); ?>
+<?php __("Pay What You Want", "paid-member-subscriptions"); ?>
+<?php __("Let subscribers pay what they want by offering a variable pricing option when they purchase a membership plan.", "paid-member-subscriptions"); ?>
+<?php __("Advanced Subscription Toolkit", "paid-member-subscriptions"); ?>
+<?php __("Add plan controls and targeted discounts to Paid Member Subscriptions. Limit seats, auto-downgrade on expiry, schedule availability, allow one-time or invite-only plans, and offer upgrade-only, expired-only, or time-locked discounts.", "paid-member-subscriptions"); ?>
+<?php __("Allow customers to add extra subscription plans to the same checkout and purchase them in one transaction.", "paid-member-subscriptions"); ?>
+<?php __("Enable customers to purchase memberships as gifts with the Gift Subscriptions add-on. Buyers can gift subscription access to their friends and family, and let recipients activate their own accounts with ease.", "paid-member-subscriptions"); ?>
+<?php __("Content Dripping", "paid-member-subscriptions"); ?>
+<?php __("Create schedules for your content, making posts or categories available for your members only after a certain time has passed since they signed up for a subscription plan.", "paid-member-subscriptions"); ?>
+<?php __("Multiple Subscriptions / User", "paid-member-subscriptions"); ?>
+<?php __("Setup multiple subscription level blocks and allow members to sign up for more than one subscription plan (one per block).", "paid-member-subscriptions"); ?>
+<?php __("Invoices", "paid-member-subscriptions"); ?>
+<?php __("This add-on allows you and your members to download PDF invoices for each payment that has been completed.", "paid-member-subscriptions"); ?>
+<?php __("Group Memberships", "paid-member-subscriptions"); ?>
+<?php __("Sell group subscriptions that contain multiple member seats but are managed and purchased by a single account.", "paid-member-subscriptions"); ?>
+<?php __("Multiple Currencies", "paid-member-subscriptions"); ?>
+<?php __("Enable visitors to pay in their local currency, either through automatic location detection or by manually selecting their preferred currency.", "paid-member-subscriptions"); ?>
+<?php __("Tax & EU VAT", "paid-member-subscriptions"); ?>
+<?php __("Collect tax or vat from your users depending on their location, with full control over tax rates and who to charge.", "paid-member-subscriptions"); ?>
+<?php __("Authorize.Net", "paid-member-subscriptions"); ?>
+<?php __("Collect credit and debit card payments for your membership plans with Authorize.Net, including recurring subscriptions and renewals.", "paid-member-subscriptions"); ?>
+<?php __("Pro Rate", "paid-member-subscriptions"); ?>
+<?php __("Pro-rate subscription plan Upgrades and Downgrades, offering users a discount based on the remaining time for the current subscription.", "paid-member-subscriptions"); ?>
+<?php __("Files Restriction", "paid-member-subscriptions"); ?>
+<?php __("Restrict direct access to media files based on subscription plans making sure only paying members can view them.", "paid-member-subscriptions"); ?>
+<?php __("Integrate Mailchimp to keep your membership audience up to date. Automatically add or update subscribers, enable Double Opt-In, and sync custom fields between Mailchimp and member profiles.", "paid-member-subscriptions"); ?>
+<?php __("Sync your members with Brevo to manage contacts smoothly. Automate newsletter subscriptions, use Double Opt-In for compliance, and link custom fields between Brevo and your member data.", "paid-member-subscriptions"); ?>
+<?php __("Allow members to pause recurring subscriptions with flexible duration, pause frequency, and resume settings.", "paid-member-subscriptions"); ?>
+<?php __("Network Active", "paid-member-subscriptions"); ?>
+<?php __("Plugin is <strong>active</strong>", "paid-member-subscriptions"); ?>
+<?php __("Plugin is <strong>inactive</strong>", "paid-member-subscriptions"); ?>
+<?php __("Compatible with Paid Member Subscriptions.", "paid-member-subscriptions"); ?>
+<?php __("Installing...", "paid-member-subscriptions"); ?>
+<?php __("Activating...", "paid-member-subscriptions"); ?>
+<?php __("Deactivating...", "paid-member-subscriptions"); ?>
+<?php __("Something went wrong. Please try again from the Plugins page.", "paid-member-subscriptions"); ?>
+<?php __("Install it from the Plugins page.", "paid-member-subscriptions"); ?>
+<?php __("Invalid request.", "paid-member-subscriptions"); ?>
+<?php __("You are not allowed to manage this plugin.", "paid-member-subscriptions"); ?>
+<?php __("You are not allowed to install plugins.", "paid-member-subscriptions"); ?>
+<?php __("You are not allowed to deactivate this plugin.", "paid-member-subscriptions"); ?>
+<?php __("You cannot deactivate this plugin as other plugins require it.", "paid-member-subscriptions"); ?>
+<?php __("You are not allowed to activate this plugin.", "paid-member-subscriptions"); ?>
+<?php __("Unable to connect to the filesystem. Please install the plugin from the Plugins page.", "paid-member-subscriptions"); ?>
 <?php __("Basic Information", "paid-member-subscriptions"); ?>
 <?php __("Missing required parameters.", "paid-member-subscriptions"); ?>
 <?php __("Security check failed.", "paid-member-subscriptions"); ?>
@@ -1226,7 +1287,6 @@
 <?php __("Progress Review", "paid-member-subscriptions"); ?>
 <?php __("Follow these steps to start a membership site quickly. %1s out of %2s complete.", "paid-member-subscriptions"); ?>
 <?php __("Subscription Plan Details", "paid-member-subscriptions"); ?>
-<?php __("Global Content Restriction", "paid-member-subscriptions"); ?>
 <?php __("Advanced", "paid-member-subscriptions"); ?>
 <?php __("Access & Membership Behavior", "paid-member-subscriptions"); ?>
 <?php __("Pause Subscription", "paid-member-subscriptions"); ?>
@@ -1411,9 +1471,7 @@
 <?php __('To use the %1$sTax%2$s add-on, you need to %3$senter your license key%4$s first.', 'paid-member-subscriptions' ); ?>
 <?php __("Tax", "paid-member-subscriptions"); ?>
 <?php __('To use the %1$sInvoices%2$s add-on, you need to %3$senter your license key%4$s first.', 'paid-member-subscriptions' ); ?>
-<?php __("Invoices", "paid-member-subscriptions"); ?>
 <?php __('To use the %1$sMultiple Currencies%2$s add-on, you need to %3$senter your license key%4$s first.', 'paid-member-subscriptions' ); ?>
-<?php __("Multiple Currencies", "paid-member-subscriptions"); ?>
 <?php __("If you need a hand with this setting, you can check the documentation or open a support ticket on WordPress.org.", "paid-member-subscriptions"); ?>
 <?php __("We will do our best to help you figure it out.", "paid-member-subscriptions"); ?>
 <?php __("View Documentation", "paid-member-subscriptions"); ?>
@@ -1421,7 +1479,6 @@
 <?php __("Please select a reason before deactivating.", "paid-member-subscriptions"); ?>
 <?php __("Please complete the required field before deactivating.", "paid-member-subscriptions"); ?>
 <?php __("We could not save your feedback. Please try again.", "paid-member-subscriptions"); ?>
-<?php __("Deactivating...", "paid-member-subscriptions"); ?>
 <?php __("Before You Go", "paid-member-subscriptions"); ?>
 <?php __("If you have a moment, please share the reason you are deactivating Paid Member Subscriptions:", "paid-member-subscriptions"); ?>
 <?php __("I no longer need the plugin", "paid-member-subscriptions"); ?>
@@ -1443,8 +1500,8 @@
 <?php __("On", "paid-member-subscriptions"); ?>
 <?php __("User does not have any subscriptions.", "paid-member-subscriptions"); ?>
 <?php __("GDPR", "paid-member-subscriptions"); ?>
-<?php __("Not Agreed", "paid-member-subscriptions"); ?>
 <?php __("Agreed on ", "paid-member-subscriptions"); ?>
+<?php __("Not Agreed", "paid-member-subscriptions"); ?>
 <?php __("Manual / Offline", "paid-member-subscriptions"); ?>
 <?php __("Manually collect payments from  Checks, Direct Bank Transfers or in person cash.", "paid-member-subscriptions"); ?>
 <?php __("PayPal", "paid-member-subscriptions"); ?>
@@ -1498,7 +1555,6 @@
 <?php __("%s Email Reminder restored from the Trash.", "paid-member-subscriptions"); ?>
 <?php __("%s Email Reminders restored from the Trash.", "paid-member-subscriptions"); ?>
 <?php __("Email Reminder", "paid-member-subscriptions"); ?>
-<?php __("Email Reminders", "paid-member-subscriptions"); ?>
 <?php __("Please fill in the Subject for the Email Reminder", "paid-member-subscriptions"); ?>
 <?php __("Please fill in the Content for the Email Reminder", "paid-member-subscriptions"); ?>
 <?php __("Please select at least one Subscription plan", "paid-member-subscriptions"); ?>
@@ -1553,7 +1609,6 @@
 <?php __("Add Rule", "paid-member-subscriptions"); ?>
 <?php __("Taxonomy", "paid-member-subscriptions"); ?>
 <?php __("Remove", "paid-member-subscriptions"); ?>
-<?php __("LearnDash", "paid-member-subscriptions"); ?>
 <?php __("Enabling this option will allow LearnDash Courses to be associated with this Subscription Plan.", "paid-member-subscriptions"); ?>
 <?php __("LearnDash Course List", "paid-member-subscriptions"); ?>
 <?php __("Select one or more LearnDash Courses to associate with this Subscription Plan.", "paid-member-subscriptions"); ?>
@@ -1597,7 +1652,6 @@
 <?php __("Down one", "paid-member-subscriptions"); ?>
 <?php __("To the top", "paid-member-subscriptions"); ?>
 <?php __("Original: %s", "paid-member-subscriptions"); ?>
-<?php __("Pay What You Want", "paid-member-subscriptions"); ?>
 <?php __("Enabling this will allow users to set their own price when purchasing this subscription. This will override the subscription price set above, which will be used as the recommended price.", "paid-member-subscriptions"); ?>
 <?php __("Minimum price", "paid-member-subscriptions"); ?>
 <?php __("Enter the minimum price allowed for this subscription plan. Leaving it empty will set the minimum price equal to the subscription price.", "paid-member-subscriptions"); ?>
@@ -1636,7 +1690,6 @@
 <?php __("Please enter a valid card verification value.", "paid-member-subscriptions"); ?>
 <?php __("Accept.js library is not loaded. Please refresh the page and try again.", "paid-member-subscriptions"); ?>
 <?php __("An unexpected error occurred. Please try again.", "paid-member-subscriptions"); ?>
-<?php __("Collect credit and debit card payments for your membership plans with Authorize.Net, including recurring subscriptions and renewals.", "paid-member-subscriptions"); ?>
 <?php __("Authorize.Net transaction created successfully.", "paid-member-subscriptions"); ?>
 <?php __("Authorize.Net webhook received: %s", "paid-member-subscriptions"); ?>
 <?php __("Payment was refunded in the Authorize.Net Dashboard.", "paid-member-subscriptions"); ?>
@@ -1726,7 +1779,6 @@
 <?php __("Sign-up Fee", "paid-member-subscriptions"); ?>
 <?php __("Fixed Membership", "paid-member-subscriptions"); ?>
 <?php __("Fixed Expiration Date", "paid-member-subscriptions"); ?>
-<?php __("Files Restriction", "paid-member-subscriptions"); ?>
 <?php __("Web Server", "paid-member-subscriptions"); ?>
 <?php __("Auto Detect", "paid-member-subscriptions"); ?>
 <?php __("Apache", "paid-member-subscriptions"); ?>
@@ -2290,6 +2342,7 @@
 <?php __("The password must have the minimum length of %s characters", "paid-member-subscriptions"); ?>
 <?php __("Export file not found or expired.", "paid-member-subscriptions"); ?>
 <?php __("Paid Member Subscriptions Payments Summary", "paid-member-subscriptions"); ?>
+<?php __("The selected user role cannot be assigned to this subscription plan.", "paid-member-subscriptions"); ?>
 <?php __("Hey %s,<br>Never miss an important update - opt in to our security and feature updates notifications, and non-sensitive diagnostic tracking.", "paid-member-subscriptions"); ?>
 <?php __("Allow & Continue", "paid-member-subscriptions"); ?>
 <?php __("Skip", "paid-member-subscriptions"); ?>
@@ -2311,51 +2364,24 @@
 <?php __("Basic Add-ons", "paid-member-subscriptions"); ?>
 <?php __("These addons extend Paid Member Subscriptions and are available in the Basic, Pro and Agency plans.", "paid-member-subscriptions"); ?>
 <?php __("Get access to these Add-ons with a Basic, Pro or Agency license. %sBuy now%s", "paid-member-subscriptions"); ?>
-<?php __("Generate revenue from your LMS website by selling access to courses through single or recurring payments. Restrict content of courses, lessons and quizzes to members.", "paid-member-subscriptions"); ?>
-<?php __("Easy way to add global content restriction rules to subscription plans, based on post type, taxonomy and terms.", "paid-member-subscriptions"); ?>
-<?php __("Create multiple automated email reminders that are sent to members before or after certain events take place (subscription expires, subscription activated etc.)", "paid-member-subscriptions"); ?>
-<?php __("Let subscribers pay what they want by offering a variable pricing option when they purchase a membership plan.", "paid-member-subscriptions"); ?>
-<?php __("bbPress", "paid-member-subscriptions"); ?>
 <?php __("Integrate Paid Member Subscriptions with the popular forums plugin, bbPress. Restrict your forums and topics and allow only premium members to have access to them.", "paid-member-subscriptions"); ?>
-<?php __("Advanced Subscription Toolkit", "paid-member-subscriptions"); ?>
-<?php __("Add plan controls and targeted discounts to Paid Member Subscriptions. Limit seats, auto-downgrade on expiry, schedule availability, allow one-time or invite-only plans, and offer upgrade-only, expired-only, or time-locked discounts.", "paid-member-subscriptions"); ?>
-<?php __("Fixed Period Membership", "paid-member-subscriptions"); ?>
 <?php __("The Fixed Period Membership Add-On allows your Subscriptions to end at a specific date, no matter when a client subscribes to it.", "paid-member-subscriptions"); ?>
-<?php __("Navigation Menu Filtering", "paid-member-subscriptions"); ?>
-<?php __("Dynamically display menu items based on logged-in status as well as selected subscription plans.", "paid-member-subscriptions"); ?>
 <?php __("Pro Add-ons", "paid-member-subscriptions"); ?>
 <?php __("These addons extend Paid Member Subscriptions and are available in the Pro and Agency plans.", "paid-member-subscriptions"); ?>
 <?php __("Get access to these Add-ons with a Pro or Agency license. %sBuy now%s", "paid-member-subscriptions"); ?>
-<?php __("Allow customers to add extra subscription plans to the same checkout and purchase them in one transaction.", "paid-member-subscriptions"); ?>
-<?php __("Enable customers to purchase memberships as gifts with the Gift Subscriptions add-on. Buyers can gift subscription access to their friends and family, and let recipients activate their own accounts with ease.", "paid-member-subscriptions"); ?>
-<?php __("Enable visitors to pay in their local currency, either through automatic location detection or by manually selecting their preferred currency.", "paid-member-subscriptions"); ?>
-<?php __("Allow members to pause recurring subscriptions with flexible duration, pause frequency, and resume settings.", "paid-member-subscriptions"); ?>
-<?php __("Restrict direct access to media files based on subscription plans making sure only paying members can view them.", "paid-member-subscriptions"); ?>
 <?php __("Pro-Rate", "paid-member-subscriptions"); ?>
-<?php __("Pro-rate subscription plan Upgrades and Downgrades, offering users a discount based on the remaining time for the current subscription.", "paid-member-subscriptions"); ?>
-<?php __("Content Dripping", "paid-member-subscriptions"); ?>
-<?php __("Create schedules for your content, making posts or categories available for your members only after a certain time has passed since they signed up for a subscription plan.", "paid-member-subscriptions"); ?>
-<?php __("Group Memberships", "paid-member-subscriptions"); ?>
 <?php __("Sell umbrella memberships that contain multiple member seats but are managed and purchased by a single account.", "paid-member-subscriptions"); ?>
 <?php __("Automatically generate PDF invoices for each subscription payment using the new Invoices add-on.", "paid-member-subscriptions"); ?>
 <?php __("Multiple Subscriptions Per User", "paid-member-subscriptions"); ?>
-<?php __("Setup multiple subscription level blocks and allow members to sign up for more than one subscription plan (one per block).", "paid-member-subscriptions"); ?>
 <?php __("PayPal Express (deprecated)", "paid-member-subscriptions"); ?>
 <?php __("Old PayPal Express implementation not available for new users.", "paid-member-subscriptions"); ?>
 <?php __("Stripe (deprecated)", "paid-member-subscriptions"); ?>
 <?php __("Old Stripe implementation not available for new users.", "paid-member-subscriptions"); ?>
-<?php __("Tax & EU VAT", "paid-member-subscriptions"); ?>
 <?php __("Helps you collect tax or vat from your users depending on their location, with full control over tax rates and who to charge.", "paid-member-subscriptions"); ?>
-<?php __("Authorize.Net", "paid-member-subscriptions"); ?>
-<?php __("Integrate Mailchimp to keep your membership audience up to date. Automatically add or update subscribers, enable Double Opt-In, and sync custom fields between Mailchimp and member profiles.", "paid-member-subscriptions"); ?>
-<?php __("Sync your members with Brevo to manage contacts smoothly. Automate newsletter subscriptions, use Double Opt-In for compliance, and link custom fields between Brevo and your member data.", "paid-member-subscriptions"); ?>
 <?php __("Recommended Plugins", "paid-member-subscriptions"); ?>
 <?php __("Translate your Paid Member Subscriptions checkout with a WordPress translation plugin that anyone can use. It offers a simpler way to translate WordPress sites, with full support for WooCommerce and site builders.", "paid-member-subscriptions"); ?>
 <?php __("More Details", "paid-member-subscriptions"); ?>
 <?php __("Install Now", "paid-member-subscriptions"); ?>
-<?php __("Compatible with Paid Member Subscriptions.", "paid-member-subscriptions"); ?>
-<?php __("Plugin is <strong>active</strong>", "paid-member-subscriptions"); ?>
-<?php __("Plugin is <strong>inactive</strong>", "paid-member-subscriptions"); ?>
 <?php __("Could not install plugin. Retry or <a href=\"%s\" target=\"_blank\">install manually</a>.", "paid-member-subscriptions"); ?>
 <?php __("Add custom form fields to your Paid Member Subscriptions registration, login, and account forms. With Profile Builder you can fully customize all your user forms to match your exact needs.", "paid-member-subscriptions"); ?>
 <?php __("Easily create powerful no-code automations that connect your WordPress plugins, sites and apps together.", "paid-member-subscriptions"); ?>
@@ -2396,27 +2422,14 @@
 <?php __("Featured Add-ons", "paid-member-subscriptions"); ?>
 <?php __("Get more functionality by using dedicated Add-ons and tailor Paid Member Subscriptions to your project needs.", "paid-member-subscriptions"); ?>
 <?php __("These addons extend your WordPress Membership Plugin and are available with the <a href=\"%s\">Basic and PRO</a> versions.", "paid-member-subscriptions"); ?>
-<?php __("Integrate Paid Member Subscriptions with the popular forums plugin, bbPress.", "paid-member-subscriptions"); ?>
-<?php __("The Fixed Period Membership Add-On allows your Subscriptions to end at a specific date.", "paid-member-subscriptions"); ?>
+<?php __("Included in: %s", "paid-member-subscriptions"); ?>
+<?php __("Basic", "paid-member-subscriptions"); ?>
+<?php __("Pro", "paid-member-subscriptions"); ?>
 <?php __("Get Basic Add-ons", "paid-member-subscriptions"); ?>
 <?php __("Activate Basic Add-ons", "paid-member-subscriptions"); ?>
 <?php __("These addons extend your WordPress Membership Plugin and are available with the <a href=\"%s\">PRO version</a> only.", "paid-member-subscriptions"); ?>
-<?php __("Multiple Subscriptions / User", "paid-member-subscriptions"); ?>
-<?php __("This add-on allows you and your members to download PDF invoices for each payment that has been completed.", "paid-member-subscriptions"); ?>
-<?php __("Sell group subscriptions that contain multiple member seats but are managed and purchased by a single account.", "paid-member-subscriptions"); ?>
-<?php __("Collect tax or vat from your users depending on their location, with full control over tax rates and who to charge.", "paid-member-subscriptions"); ?>
-<?php __("Pro Rate", "paid-member-subscriptions"); ?>
 <?php __("Get Pro Add-ons", "paid-member-subscriptions"); ?>
 <?php __("Activate Pro Add-ons", "paid-member-subscriptions"); ?>
-<?php __("Easily translate your entire WordPress website", "paid-member-subscriptions"); ?>
-<?php __("Translate your Paid Member Subscriptions checkout with a WordPress translation plugin that anyone can use.", "paid-member-subscriptions"); ?>
-<?php __("It offers a simpler way to translate WordPress sites, with full support for WooCommerce and site builders.", "paid-member-subscriptions"); ?>
-<?php __("All in one user profile and user registration plugin for WordPress", "paid-member-subscriptions"); ?>
-<?php __("Capture more user information on the registration form with the help of Profile Builder's custom user profile fields.", "paid-member-subscriptions"); ?>
-<?php __("Add an Email Confirmation process to verify your customers accounts.", "paid-member-subscriptions"); ?>
-<?php __("Save time and money using automations", "paid-member-subscriptions"); ?>
-<?php __("Create no-code automations and workflows on your WordPress site.", "paid-member-subscriptions"); ?>
-<?php __("Integrates with Profile Builder or Paid Member Subscriptions, depending on which plugin it's for.", "paid-member-subscriptions"); ?>
 <?php __("Paid Member Subscriptions comes with an <a href=\"%s\">extensive documentation</a> to assist you.", "paid-member-subscriptions"); ?>
 <?php __("Website Health", "paid-member-subscriptions"); ?>
 <?php __("Healthy", "paid-member-subscriptions"); ?>
@@ -2774,6 +2787,7 @@
 <?php __("PayPal order created.", "paid-member-subscriptions"); ?>
 <?php __("PayPal order completed.", "paid-member-subscriptions"); ?>
 <?php __("PayPal order failed.", "paid-member-subscriptions"); ?>
+<?php __("PayPal did not confirm the order. The payment stays pending and is checked again on the next run.", "paid-member-subscriptions"); ?>
 <?php __("PayPal order creation failed. Error code: <strong>%s</strong>", "paid-member-subscriptions"); ?>
 <?php __("PayPal order capture failed. Error code: <strong>%s</strong>", "paid-member-subscriptions"); ?>
 <?php __("PayPal order capture resulted in a pending payment. The payment will finish processing after review from the payment provider.", "paid-member-subscriptions"); ?>
@@ -2814,6 +2828,7 @@
 <?php __("Instant Payment Notification (IPN) not received from PayPal.", "paid-member-subscriptions"); ?>
 <?php __("PayPal reported the payment as pending. Waiting for PayPal to complete it.", "paid-member-subscriptions"); ?>
 <?php __("Reason: <strong>%s</strong>", "paid-member-subscriptions"); ?>
+<?php __("An Instant Payment Notification (IPN) could not be verified because PayPal did not answer (%s). PayPal was asked to send it again.", "paid-member-subscriptions"); ?>
 <?php __("PayPal IPN rejected because it does not match the pending payment.", "paid-member-subscriptions"); ?>
 <?php __('PMS accepted PayPal renewal %1$s at <strong>%4$s %5$s</strong> through the <strong>%6$s</strong> match. The earlier exact check expected %2$s %3$s and would have rejected it.', 'paid-member-subscriptions' ); ?>
 <?php __('PMS accepted this PayPal renewal through the <strong>%1$s</strong> match, where the earlier exact check would have rejected it. Details are logged on initial payment #%2$s.', 'paid-member-subscriptions' ); ?>
@@ -2828,6 +2843,7 @@
 <?php __("<strong>Stripe:</strong> The payment transaction was not found.", "paid-member-subscriptions"); ?>
 <?php __("<strong>Stripe:</strong> This payment has already been refunded.", "paid-member-subscriptions"); ?>
 <?php __("Something went wrong while processing your request. Please try again or contact the website administrator.", "paid-member-subscriptions"); ?>
+<?php __("Nothing due today", "paid-member-subscriptions"); ?>
 <?php __("Payment Intent is still processing. Subscription was activated or remains active until confirmation of success or failure is received.", "paid-member-subscriptions"); ?>
 <?php __("User was redirected to the payment method's website to complete the payment.", "paid-member-subscriptions"); ?>
 <?php __("User returned to the website from the payment method's website.", "paid-member-subscriptions"); ?>

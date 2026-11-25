@@ -416,7 +416,7 @@ Class PMS_Submenu_Page_Dashboard extends PMS_Submenu_Page {
     public static function get_dashboard_issues(){
 
         /**
-         * Filters whether PMS loads dashboard issues (Website Health, Issues list, admin bar counts).
+         * Filters whether PMS loads dashboard issues (Website Health, Notifications list, admin bar counts).
          *
          * Returning false skips issue collection and the issues transient for this request.
          *

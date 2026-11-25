@@ -429,7 +429,13 @@ Class PMS_Payment {
             'data'       => ( !empty( $data ) ? $data : '' )
         );
 
-        $update_result = $wpdb->update( $wpdb->prefix . 'pms_payments', array( 'logs' => json_encode( $payment_logs ) ), array( 'id' => $this->id ) );
+        $encoded_logs = wp_json_encode( $payment_logs );
+
+        // Saving a failed encoding would replace every earlier entry with an empty log
+        if( $encoded_logs === false )
+            return false;
+
+        $update_result = $wpdb->update( $wpdb->prefix . 'pms_payments', array( 'logs' => $encoded_logs ), array( 'id' => $this->id ) );
 
         if( $update_result !== false )
             $update_result = true;

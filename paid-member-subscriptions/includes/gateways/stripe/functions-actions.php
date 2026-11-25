@@ -66,6 +66,7 @@ function pms_stripe_enqueue_front_end_scripts(){
         'management_url'      => pms_get_page( 'account', true ) ?: '',
         'payment_description' => get_bloginfo( 'name' ),
         'billing_label'       => __( 'Subscription', 'paid-member-subscriptions' ),
+        'free_period_label'   => __( 'Nothing due today', 'paid-member-subscriptions' ),
     );
 
     // PHP 8.4 changed how round() handles halves, and the front-end mirrors the server's rounding so totals match the charge
@@ -107,15 +108,16 @@ function pms_stripe_connect_handle_payment_method_return_url(){
     if( empty( $payment ) || empty( $payment[0] ) ){
         $payment_id = 0;
 
-        // Try to find a subscription with this intent ID
-        $subscription_meta = pms_stripe_get_meta_entry( 'pms_stripe_initial_payment_intent', $payment_intent_id );
+        // Only a subscription still waiting for this intent's next action. The state is deleted once the intent is resolved, so reloading an old return link does nothing.
+        $subscription_meta = pms_stripe_get_meta_entry( 'pms_stripe_next_action_intent_id', $payment_intent_id );
 
-        if( !empty( $subscription_meta[0] ) && !empty( $subscription_meta[0]['member_subscription_id'] ) )
+        if( !empty( $subscription_meta[0]['member_subscription_id'] ) && pms_stripe_next_action_is_pending( 'subscription', absint( $subscription_meta[0]['member_subscription_id'] ), $payment_intent_id ) )
             $subscription_id = absint( $subscription_meta[0]['member_subscription_id'] );
 
     } else {
 
-        if( $payment[0]->status == 'completed' )
+        // The webhook can complete the payment before the buyer is back. Only the return that still finds the payment waiting for this intent finishes the checkout, so reloading the link later does nothing.
+        if( $payment[0]->status == 'completed' && !pms_stripe_next_action_is_pending( 'payment', $payment[0]->id, $payment_intent_id ) )
             return;
 
         $payment_id      = $payment[0]->id;
@@ -148,11 +150,13 @@ function pms_stripe_connect_handle_payment_method_return_url(){
 add_filter( 'wppb_register_form_content', 'pms_stripe_wppb_register_success_message' );
 function pms_stripe_wppb_register_success_message( $content ){
 
-    if( isset( $_REQUEST['pmsscscd'] ) && isset( $_REQUEST['pmsscsmsg'] ) ){
-        $message_code =  sanitize_text_field( base64_decode( $_REQUEST['pmsscscd'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-        $message      =  sanitize_text_field( base64_decode( $_REQUEST['pmsscsmsg'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+    if( isset( $_REQUEST['pmsscscd'] ) && isset( $_REQUEST['pmsscsmsg'] ) && is_string( $_REQUEST['pmsscsmsg'] ) ){
+        $message = sanitize_text_field( pms_get_redirect_message( sanitize_text_field( wp_unslash( $_REQUEST['pmsscsmsg'] ) ) ) );
 
-        return '<p class="alert wppb-success" id="wppb_form_general_message">' . esc_html( $message ) . '</p>';
+        if ( $message === '' )
+            return $content;
+
+        return '<p class="alert wppb-success" id="wppb_form_general_message">' . pms_encode_shortcode_brackets( esc_html( $message ) ) . '</p>';
     }
 
     return $content;

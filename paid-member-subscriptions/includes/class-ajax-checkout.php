@@ -289,8 +289,8 @@ Class PMS_AJAX_Checkout_Handler {
         if( in_array( $request['form_type'], array( 'pms', 'wppb', 'pms_register' ) ) && isset( $request['action'] ) && $request['action'] == 'pms_process_payment' && empty( $location ) )
             $location = 'register';
 
-        // set form location for wppb register AJAX request
-        if( $request['form_type'] == 'wppb' && isset( $request['action'] ) && $request['action'] == 'pms_process_checkout' )
+        // set form location for wppb register AJAX requests, including the validation that runs before the checkout
+        if( $request['form_type'] == 'wppb' && isset( $request['action'] ) && in_array( $request['action'], array( 'pms_process_checkout', 'pms_validate_checkout' ) ) )
             $location = 'register';
 
         return $location;
@@ -617,7 +617,7 @@ Class PMS_AJAX_Checkout_Handler {
                     }
                 }
 
-                $redirect_url = add_query_arg( array( 'pmsscscd' => base64_encode( 'subscription_plans' ), 'pmsscsmsg' => urlencode( base64_encode( $message ) ) ), $redirect_url );
+                $redirect_url = add_query_arg( array( 'pmsscscd' => base64_encode( 'subscription_plans' ), 'pmsscsmsg' => pms_store_redirect_message( $message ) ), $redirect_url );
 
             // Redirecting to a new page
             } else {

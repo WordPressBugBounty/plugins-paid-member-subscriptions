@@ -233,6 +233,7 @@ function pms_enable_gdpr_checkbox_for_logged_in_users(){
         add_action( 'pms_renew_subscription_form_after_subscription_plans_output', 'pms_show_gdpr_checkbox_for_logged_in_users', 60 );
         add_action( 'pms_retry_payment_form_after_subscription_plans_output', 'pms_show_gdpr_checkbox_for_logged_in_users', 60 );
         add_action( 'pms_gift_subscription_form_subscription_plans_field_after_output', 'pms_show_gdpr_checkbox_for_logged_in_users', 60 );
+        add_action( 'pms_email_confirmation_form_after_subscription_plans_output', 'pms_show_gdpr_checkbox_for_logged_in_users', 60 );
 
     } else {
         add_action( 'pms_new_subscription_form_bottom', 'pms_show_gdpr_checkbox_for_logged_in_users', 60 );
@@ -241,6 +242,7 @@ function pms_enable_gdpr_checkbox_for_logged_in_users(){
         add_action( 'pms_register_form_after_fields', 'pms_show_gdpr_checkbox_for_logged_in_users', 60 );
         add_action( 'pms_retry_payment_form_bottom', 'pms_show_gdpr_checkbox_for_logged_in_users', 60 );
         add_action( 'pms_gift_subscription_form_bottom', 'pms_show_gdpr_checkbox_for_logged_in_users', 60 );
+        add_action( 'pms_email_confirmation_form_after_subscription_plans_output', 'pms_show_gdpr_checkbox_for_logged_in_users', 60 );
     }
 }
 

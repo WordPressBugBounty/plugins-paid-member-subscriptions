@@ -270,8 +270,28 @@ Class PMS_Payment_Gateway_Manual extends PMS_Payment_Gateway {
                 }
 
                 $expiration_date = null;
+                $renewal_zeroed  = false;
 
-                if( $subscription_plan->is_fixed_period_membership() ) {
+                if( $member_subscription->status == 'pending' ) {
+
+                    $checkout_data              = pms_get_payment_meta( $payment_id, 'pms_checkout_data', true );
+                    $checkout_subscription_data = ! empty( $checkout_data['subscription_data'] ) && is_array( $checkout_data['subscription_data'] ) ? $checkout_data['subscription_data'] : array();
+
+                    // A recurring discount code that zeroed the renewal in the checkout of this payment leaves the subscription unlimited, with no renewal schedule
+                    // - fixed-period plans too, as Stripe and PayPal Connect leave them
+                    // - read from this payment's checkout snapshot, so a retry without the code or an admin-added payment still gets the plan's expiry
+                    // - trials are left out, because the trial end still schedules a payment
+                    $renewal_zeroed = ! empty( $checkout_data['is_recurring'] ) && empty( $checkout_data['has_trial'] )
+                        && isset( $checkout_subscription_data['expiration_date'], $checkout_subscription_data['billing_next_payment'] )
+                        && '' === $checkout_subscription_data['expiration_date'] && '' === $checkout_subscription_data['billing_next_payment'];
+
+                }
+
+                if( $renewal_zeroed ) {
+
+                    $expiration_date = '';
+
+                } elseif( $subscription_plan->is_fixed_period_membership() ) {
 
                     $expiration_date = $subscription_plan->fixed_period_renewal_allowed()
                         ? pms_get_renew_subscription_expiration_date( $member_subscription, $subscription_plan )
@@ -312,6 +332,11 @@ Class PMS_Payment_Gateway_Manual extends PMS_Payment_Gateway {
 
                     if( ! empty( $member_subscription->billing_next_payment ) ) {
                         $update_args['billing_next_payment'] = $expiration_date;
+                    }
+
+                    if( $renewal_zeroed ) {
+                        $update_args['billing_duration']      = '';
+                        $update_args['billing_duration_unit'] = '';
                     }
 
                     $member_subscription->update( $update_args );

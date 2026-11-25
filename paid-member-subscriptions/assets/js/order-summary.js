@@ -77,12 +77,15 @@
 
 
         /**
-         * Formats a price using the active PMS currency settings
+         * Formats a price using the active PMS currency settings, or the given currency and symbol
          *
          */
-        formatPrice: function( amount ) {
+        formatPrice: function( amount, currency, symbol ) {
 
-            let decimals        = isZeroDecimalCurrency( pms_order_summary.currency ) ? 0 : 2,
+            currency = currency || pms_order_summary.currency;
+            symbol   = symbol || pms_order_summary.currency_symbol;
+
+            let decimals        = isZeroDecimalCurrency( currency ) ? 0 : 2,
                 priceTrimZeroes = pms_order_summary.price_trim_zeroes === 'true',
                 separator       = pms_order_summary.currency_position === 'before_with_space' || pms_order_summary.currency_position === 'after_with_space' ? ' ' : '';
 
@@ -94,9 +97,9 @@
             let formatted = formatter.format( amount );
 
             if( pms_order_summary.currency_position === 'before' || pms_order_summary.currency_position === 'before_with_space' )
-                return pms_order_summary.currency_symbol + separator + formatted;
+                return symbol + separator + formatted;
 
-            return formatted + separator + pms_order_summary.currency_symbol;
+            return formatted + separator + symbol;
 
         }
 
@@ -310,6 +313,15 @@
         summaryData.primaryItem.label  = getPlanLabel( $plan );
         summaryData.primaryItem.amount = getNumericPlanData( $plan, 'mc_price' ) || getNumericPlanData( $plan, 'price' );
 
+        // Multiple Currencies charges a plan with no price set for the selected currency in the default one, so the amounts take the plan's currency
+        let mcCurrency = $plan.data( 'mc_currency' ),
+            mcSymbol   = $plan.data( 'mc_currency_symbol' );
+
+        if( mcCurrency && mcSymbol )
+            summaryData.formatPrice = function( amount ) {
+                return pmsOrderSummary.formatPrice( amount, mcCurrency, mcSymbol );
+            };
+
     } );
 
 
@@ -389,8 +401,10 @@
         if( !isCheckoutFormLocation( $plan, summaryData.form ) )
             return;
 
+        // a currency can charge no fee, so a 0 mc_sign_up_fee is kept instead of falling back to the default currency's fee
         let hasTrial  = $plan.data( 'trial' ) && String( $plan.data( 'trial' ) ) === '1',
-            signUpFee = shouldApplySignUpFee( $plan, summaryData.form ) ? ( getNumericPlanData( $plan, 'mc_sign_up_fee' ) || getNumericPlanData( $plan, 'sign_up_fee' ) ) : 0;
+            hasMcFee  = typeof $plan.data( 'mc_sign_up_fee' ) !== 'undefined' && $plan.data( 'mc_sign_up_fee' ) !== null,
+            signUpFee = shouldApplySignUpFee( $plan, summaryData.form ) ? getNumericPlanData( $plan, hasMcFee ? 'mc_sign_up_fee' : 'sign_up_fee' ) : 0;
 
         if( hasTrial ) {
             summaryData.primaryItem.amount = signUpFee;

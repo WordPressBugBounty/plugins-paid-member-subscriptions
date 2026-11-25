@@ -423,6 +423,9 @@ Class PMS_Form_Handler {
                 $is_free_plan = is_numeric( $price ) && (float) $price === 0.0;
             }
 
+            // The sign-up fee is owed under the same rule process_checkout() uses to charge it
+            $charges_sign_up_fee = ! empty( $subscription_plan->sign_up_fee ) && pms_payment_gateways_support( pms_get_active_payment_gateways(), 'subscription_sign_up_fee' ) && in_array( $form_location, apply_filters( 'pms_checkout_signup_fee_form_locations', array( 'register', 'new_subscription', 'retry_payment', 'register_email_confirmation', 'change_subscription', 'wppb_register' ) ) );
+
             /**
              * If we are on a register form or a new subscription form we need to check if the subscription
              * plan has a price in place and also if it has a sign-up fee. Sign-up fees are available only
@@ -431,7 +434,7 @@ Class PMS_Form_Handler {
              */
             if( in_array( $form_location, array( 'register', 'new_subscription', 'register_email_confirmation' ) ) ) {
 
-                if( ! $is_free_plan || ! empty( $subscription_plan->sign_up_fee ) ) {
+                if( ! $is_free_plan || $charges_sign_up_fee ) {
 
                     pms_errors()->add( 'payment_gateway', __( 'There is no payment gateway available to complete the checkout process.', 'paid-member-subscriptions' ) );
                     return false;
@@ -439,15 +442,15 @@ Class PMS_Form_Handler {
                 }
 
             /**
-             * If we are on other forms, such as renew and upgrade we need to check only for the subscription
-             * plan's price
+             * On other forms, such as renew and upgrade, we need to check the subscription plan's price,
+             * and the sign-up fee on the forms that charge it, such as change subscription and retry payment
              *
              */
             } else {
 
                 if( apply_filters( 'pms_validate_payment_gateway_no_gateway_logged_in', false, $subscription_plan, $form_location ) === false ){
 
-                    if( ! $is_free_plan ) {
+                    if( ! $is_free_plan || $charges_sign_up_fee ) {
 
                         pms_errors()->add( 'payment_gateway', __( 'There is no payment gateway available to complete the checkout process.', 'paid-member-subscriptions' ) );
                         return false;
@@ -1099,7 +1102,7 @@ Class PMS_Form_Handler {
                     $error_message = '<strong>' . __( 'ERROR:', 'paid-member-subscriptions' ) . '</strong> ' . __( 'Both fields are empty.', 'paid-member-subscriptions' );
 
                 if( isset($error_message) && !empty($error_message) )
-                    $redirect_to = add_query_arg( array( 'login_error' => urlencode(base64_encode($error_message)) ) , $redirect_to );
+                    $redirect_to = add_query_arg( array( 'login_error' => pms_store_redirect_message( $error_message ) ) , $redirect_to );
 
             } else {
 
@@ -1316,7 +1319,7 @@ Class PMS_Form_Handler {
                 // Add success message
                 if( empty( $url ) ) {
                     $url = pms_get_current_page_url( true );
-                    $url = add_query_arg( array( 'pmsscscd' => base64_encode('subscription_plans'), 'pmsscsmsg' => urlencode( base64_encode( apply_filters( 'pms_register_subscription_success_message', __( 'Congratulations, you have successfully created an account.', 'paid-member-subscriptions' ) ) ) ) ), $url );
+                    $url = add_query_arg( array( 'pmsscscd' => base64_encode('subscription_plans'), 'pmsscsmsg' => pms_store_redirect_message( apply_filters( 'pms_register_subscription_success_message', __( 'Congratulations, you have successfully created an account.', 'paid-member-subscriptions' ) ) ) ), $url );
                 }
 
                 break;
@@ -2152,17 +2155,21 @@ Class PMS_Form_Handler {
         /**
          * Calculate amount to be paid on the initial payment
          *
+         * A checkout sent without a payment gateway still owes the sign-up fee, so the fee is counted when an active gateway can charge it
+         *
          */
+        $supports_sign_up_fee = is_null( $payment_gateway ) ? pms_payment_gateways_support( pms_get_active_payment_gateways(), 'subscription_sign_up_fee' ) : $payment_gateway->supports( 'subscription_sign_up_fee' );
+
         if( $has_trial ) {
 
-            if( ! is_null( $payment_gateway ) && $payment_gateway->supports( 'subscription_sign_up_fee' ) && in_array( $form_location, apply_filters( 'pms_checkout_signup_fee_form_locations', array( 'register', 'new_subscription', 'retry_payment', 'register_email_confirmation', 'change_subscription', 'wppb_register' ), $form_location, $subscription ) ) )
+            if( $supports_sign_up_fee && in_array( $form_location, apply_filters( 'pms_checkout_signup_fee_form_locations', array( 'register', 'new_subscription', 'retry_payment', 'register_email_confirmation', 'change_subscription', 'wppb_register' ), $form_location, $subscription ) ) )
                 $amount = $subscription_plan->sign_up_fee;
             else
                 $amount = 0;
 
         } else {
 
-            if( ! is_null( $payment_gateway ) && $payment_gateway->supports( 'subscription_sign_up_fee' ) && in_array( $form_location, apply_filters( 'pms_checkout_signup_fee_form_locations', array( 'register', 'new_subscription', 'retry_payment', 'register_email_confirmation', 'change_subscription', 'wppb_register' ), $form_location, $subscription ) ) )
+            if( $supports_sign_up_fee && in_array( $form_location, apply_filters( 'pms_checkout_signup_fee_form_locations', array( 'register', 'new_subscription', 'retry_payment', 'register_email_confirmation', 'change_subscription', 'wppb_register' ), $form_location, $subscription ) ) )
                 $amount =  $subscription_plan->price + $subscription_plan->sign_up_fee;
             else
                 $amount =  $subscription_plan->price;
@@ -2285,6 +2292,10 @@ Class PMS_Form_Handler {
              *
              */
             $payment_gateway_data = apply_filters( 'pms_register_payment_data', $payment_gateway_data, $payments_settings );
+
+            // Without a payment gateway nothing can collect what is still owed after discounts, so the subscription is not activated
+            if( is_null( $payment_gateway ) && ! empty( $payment_gateway_data['amount'] ) )
+                $payment_response = false;
 
 
             // Log different subscription action attempts

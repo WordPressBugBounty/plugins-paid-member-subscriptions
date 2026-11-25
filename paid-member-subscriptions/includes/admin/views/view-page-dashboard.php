@@ -40,7 +40,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
                 if( !empty( $interpreted_issues ) ) : ?>
                     <div class="pms-dashboard-issues">
-                        <h4 class="cozmoslabs-subsection-title"><?php esc_html_e( 'Issues', 'paid-member-subscriptions' ); ?></h4>
+                        <h4 class="cozmoslabs-subsection-title"><?php esc_html_e( 'Notifications', 'paid-member-subscriptions' ); ?></h4>
 
                         <?php foreach( $interpreted_issues as $index => $issue ) : 
                             $severity_class = isset( $issue['severity'] ) ? 'pms-dashboard-issue--' . $issue['severity'] : 'pms-dashboard-issue--warning';
@@ -141,7 +141,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                 <ul style="padding-left:24px;">
                     <li><?php esc_html_e( 'What you tried to do', 'paid-member-subscriptions' ); ?></li><li><?php esc_html_e( 'What you expected to happen', 'paid-member-subscriptions' ); ?></li>
                     <li><?php esc_html_e( 'What actually happened', 'paid-member-subscriptions' ); ?></li>
-                    <li><?php printf( esc_html__( 'Screenshots help. Use a service like %s and share the link.', 'paid-member-subscriptions' ), '<a href="https://snipboard.io/">snipboard.io</a>' ); ?></li>
+                    <li><?php printf( esc_html__( 'Screenshots help. Use a service like %s and share the link.', 'paid-member-subscriptions' ), '<a href="https://snipboard.io/" target="_blank">snipboard.io</a>' ); ?></li>
                 </ul>
 
                 <p><strong><span class="dashicons dashicons-yes" style="color: green;"></span><?php esc_html_e( 'Get help from our team', 'paid-member-subscriptions' ); ?> </strong></p>

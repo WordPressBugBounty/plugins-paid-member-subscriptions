@@ -283,9 +283,6 @@ function pms_ld_restrict_courses_archive_redirect() {
     if ( ! is_post_type_archive( 'sfwd-courses' ) )
         return;
 
-    if ( isset( $_GET['pay_gate_listener'] ) )
-        return;
-
     $restriction              = pms_ld_get_courses_archive_restriction();
     $restriction_type         = ! empty( $restriction['pms-content-restrict-type'] ) ? $restriction['pms-content-restrict-type'] : '';
     $settings                 = get_option( 'pms_content_restriction_settings', array() );

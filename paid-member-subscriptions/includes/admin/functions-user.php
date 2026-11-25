@@ -102,38 +102,50 @@ function pms_display_subscriptions_details( $user ){
     }
 }
 
+/**
+ * Display the GDPR consents a user gave on registration and at checkout
+ *
+ * @param WP_User $user
+ */
 function pms_gdpr_agreement( $user ){
 
-    $gdpr_settings = pms_get_gdpr_settings();
+    $gdpr_settings     = pms_get_gdpr_settings();
+    $checkbox_enabled  = !empty( $gdpr_settings['gdpr_checkbox'] ) && $gdpr_settings['gdpr_checkbox'] === 'enabled';
+    $logged_in_enabled = !empty( $gdpr_settings['gdpr_logged_in_users'] ) && $gdpr_settings['gdpr_logged_in_users'] === 'enabled';
+    $prefix            = 'pms_gdpr_user_consent_time_for_';
+    $agreement_times   = array();
 
-    if( !empty( $gdpr_settings ) ){
-        if( !empty( $gdpr_settings['gdpr_checkbox'] ) && $gdpr_settings['gdpr_checkbox'] === 'enabled' ){
+    foreach( get_user_meta( $user->ID ) as $meta_key => $meta_values ){
+        if( empty( $meta_values[0] ) )
+            continue;
 
-            $gdpr_agreement_time = get_user_meta( $user->ID, 'pms_gdpr_user_consent_time',true );
-
-            if( $gdpr_agreement_time ){
-
-                $gdpr_formated_time = date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ),  $gdpr_agreement_time  + ( get_option( 'gmt_offset' ) * HOUR_IN_SECONDS ) );
-                ?>
-                <table class="form-table">
-                    <tr>
-                        <th><?php echo esc_html__( 'GDPR', 'paid-member-subscriptions' ); ?></th>
-                        <td><?php echo esc_html__( 'Agreed on ', 'paid-member-subscriptions' ) . esc_html( $gdpr_formated_time ); ?></td>
-                    </tr>
-                </table>
-                <?php
-            }
-            else{
-                ?>
-                <table class="form-table">
-                    <tr>
-                        <th><?php echo esc_html__( 'GDPR', 'paid-member-subscriptions' ); ?></th>
-                        <td><?php echo esc_html__( 'Not Agreed', 'paid-member-subscriptions' ); ?></td>
-                    </tr>
-                </table>
-                <?php
-            }
-        }
+        if( $meta_key === 'pms_gdpr_user_consent_time' || strpos( $meta_key, $prefix ) === 0 )
+            $agreement_times[] = (int)$meta_values[0];
     }
 
+    if( empty( $agreement_times ) && !$checkbox_enabled && !$logged_in_enabled )
+        return;
+
+    sort( $agreement_times );
+
+    ?>
+    <table class="form-table">
+        <tr>
+            <th><?php echo esc_html__( 'GDPR', 'paid-member-subscriptions' ); ?></th>
+            <td>
+                <?php
+                if( empty( $agreement_times ) ){
+                    echo esc_html__( 'Not Agreed', 'paid-member-subscriptions' );
+                } else {
+                    foreach( $agreement_times as $agreement_time ){
+                        $formatted_time = date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $agreement_time + ( get_option( 'gmt_offset' ) * HOUR_IN_SECONDS ) );
+
+                        echo '<p>' . esc_html__( 'Agreed on ', 'paid-member-subscriptions' ) . esc_html( $formatted_time ) . '</p>';
+                    }
+                }
+                ?>
+            </td>
+        </tr>
+    </table>
+    <?php
 }

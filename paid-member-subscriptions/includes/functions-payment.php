@@ -784,6 +784,12 @@ function pms_member_subscription_apply_scheduled_renewal_payment_success( $subsc
         return false;
     }
 
+    // Cancel, abandon and the last installment clear the next payment date. A renewal payment that settles after that
+    // pays for access the subscription already has, so it must not restart billing.
+    if ( empty( $subscription->billing_next_payment ) ) {
+        return false;
+    }
+
     $subscription_data = array(
         'status'               => 'active',
         'billing_last_payment' => date( 'Y-m-d H:i:s' ),
@@ -827,12 +833,55 @@ function pms_member_subscription_apply_scheduled_renewal_payment_success( $subsc
 
     $subscription->update( $subscription_data );
 
+    // The attempt is settled. A later renewal that lands on the same due date must start a payment of its own.
+    if ( ! empty( $payment->id ) ) {
+        pms_delete_payment_meta( $payment->id, 'pms_renewal_attempt' );
+    }
+
     pms_update_member_subscription_meta( $subscription->id, 'pms_retry_payment', 'inactive' );
     pms_update_member_subscription_meta( $subscription->id, 'pms_retry_payment_count', 0 );
 
     pms_add_member_subscription_log( $subscription->id, 'subscription_renewed_automatically' );
 
     return true;
+}
+
+/**
+ * Identifies one renewal attempt: the subscription, the payment date it is due for and the retry it is on.
+ *
+ * @param PMS_Member_Subscription $subscription Member subscription.
+ * @return string
+ */
+function pms_get_member_subscription_renewal_attempt_key( $subscription ) {
+
+    return sprintf( 'sub%d-due%s-retry%d', $subscription->id, preg_replace( '/\D/', '', (string) $subscription->billing_next_payment ), pms_get_subscription_payments_retry_count( $subscription->id ) );
+
+}
+
+/**
+ * The payment an earlier run started for the renewal attempt the subscription is on, when that run did not finish it.
+ *
+ * A run does not finish when the worker dies or the gateway does not answer. The attempt's payment is then pending,
+ * or completed with the subscription not renewed yet.
+ *
+ * @param PMS_Member_Subscription $subscription Member subscription.
+ * @return PMS_Payment|null
+ */
+function pms_get_member_subscription_renewal_attempt_payment( $subscription ) {
+
+    global $wpdb;
+
+    $payment_id = $wpdb->get_var(
+        $wpdb->prepare(
+            "SELECT payments.id FROM {$wpdb->prefix}pms_payments payments INNER JOIN {$wpdb->prefix}pms_paymentmeta payment_meta ON payments.id = payment_meta.payment_id WHERE payments.user_id = %d AND payments.payment_gateway = %s AND payments.status IN ( 'pending', 'completed' ) AND payment_meta.meta_key = 'pms_renewal_attempt' AND payment_meta.meta_value = %s ORDER BY payments.id DESC LIMIT 1",
+            $subscription->user_id,
+            $subscription->payment_gateway,
+            pms_get_member_subscription_renewal_attempt_key( $subscription )
+        )
+    );
+
+    return ! empty( $payment_id ) ? pms_get_payment( (int) $payment_id ) : null;
+
 }
 
 /**
@@ -849,6 +898,9 @@ function pms_member_subscription_apply_scheduled_renewal_payment_success( $subsc
  */
 function pms_process_member_subscription_renewal( $subscription, $payment_gateway, $subscription_plan, $subscription_currency, $current_billing_cycle ) {
 
+    // a Pay What You Want billing amount is the price the member entered
+    $is_pwyw = function_exists( 'pms_in_pwyw_pricing_enabled' ) && pms_in_pwyw_pricing_enabled( $subscription_plan->id );
+
     // Payment data
     $payment_data = apply_filters(
         'pms_cron_process_member_subscriptions_payment_data',
@@ -856,7 +908,7 @@ function pms_process_member_subscription_renewal( $subscription, $payment_gatewa
             'user_id'                => $subscription->user_id,
             'subscription_plan_id'   => $subscription->subscription_plan_id,
             'date'                   => date( 'Y-m-d H:i:s' ),
-            'amount'                 => ( isset( $payment_gateway->payment_gateway ) && $payment_gateway->payment_gateway == 'manual' && ( $subscription->billing_amount == 0 || $subscription_plan->has_sign_up_fee() ) ) ? $subscription_plan->price : $subscription->billing_amount,
+            'amount'                 => ( isset( $payment_gateway->payment_gateway ) && $payment_gateway->payment_gateway == 'manual' && ( $subscription->billing_amount == 0 || ( $subscription_plan->has_sign_up_fee() && ! $is_pwyw ) ) ) ? $subscription_plan->price : $subscription->billing_amount,
             'payment_gateway'        => $subscription->payment_gateway,
             'currency'               => ! empty( $subscription_currency ) ? $subscription_currency : pms_get_active_currency(),
             'status'                 => 'pending',
@@ -879,13 +931,43 @@ function pms_process_member_subscription_renewal( $subscription, $payment_gatewa
         }
     }
 
-    $payment = new PMS_Payment();
-    $payment->insert( $payment_data );
+    // A gateway that supports `idempotent_renewals` charges once however often an attempt is sent. It gets the payment
+    // of an attempt that an earlier run left unfinished, and answers null when it cannot tell if the charge went through.
+    $resume_attempts = method_exists( $payment_gateway, 'supports' ) && $payment_gateway->supports( 'idempotent_renewals' );
+    $payment         = $resume_attempts ? pms_get_member_subscription_renewal_attempt_payment( $subscription ) : null;
 
-    $payment->log_data( 'new_payment', array( 'user' => 0 ) );
+    if ( is_null( $payment ) ) {
+
+        // A webhook can settle the attempt and renew the subscription after this run read it. The attempt's payment
+        // is then no longer found, and a new one would charge again.
+        if ( $resume_attempts && ! pms_is_member_subscription_renewal_due( pms_get_member_subscription( $subscription->id ) ) ) {
+            return;
+        }
+
+        $payment = new PMS_Payment();
+        $payment->insert( $payment_data );
+
+        $payment->log_data( 'new_payment', array( 'user' => 0 ) );
+
+        if ( $resume_attempts ) {
+            pms_add_payment_meta( $payment->id, 'pms_renewal_attempt', pms_get_member_subscription_renewal_attempt_key( $subscription ) );
+        }
+    }
 
     // Process payment
-    $response = $payment_gateway->process_payment( $payment->id, $subscription->id );
+    // - a completed payment was charged by a run that stopped before it renewed the subscription
+    $response = $resume_attempts && $payment->status == 'completed' ? true : $payment_gateway->process_payment( $payment->id, $subscription->id );
+
+    // An attempt waits a day for its outcome. Nothing changes meanwhile, so the next run asks about the same payment
+    // again. After that it fails like any other, or the subscription would stay due and active without an answer.
+    if ( $resume_attempts && is_null( $response ) ) {
+
+        if ( strtotime( $payment->date ) > time() - DAY_IN_SECONDS ) {
+            return;
+        }
+
+        $payment->update( array( 'status' => 'failed' ) );
+    }
 
     $subscription_data = array();
 
@@ -1159,9 +1241,10 @@ function pms_calculate_payment_amount( $subscription_plan, $request_data = array
     // - applied before the filters below so Multiple Currencies can convert the entered price, e.g. for a currency PayPal does not accept
     if( function_exists( 'pms_in_pwyw_pricing_enabled' ) && pms_in_pwyw_pricing_enabled( $subscription_plan->id ) ){
 
-        $subscription_price = isset( $request_data['subscription_price_' . $subscription_plan->id ] ) ? $request_data['subscription_price_' . $subscription_plan->id ] : ( isset( $_POST['subscription_price_' . $subscription_plan->id ] ) ? sanitize_text_field( $_POST['subscription_price_' . $subscription_plan->id ] ) : 0 );
+        $subscription_price = isset( $request_data['subscription_price_' . $subscription_plan->id ] ) ? $request_data['subscription_price_' . $subscription_plan->id ] : ( isset( $_POST['subscription_price_' . $subscription_plan->id ] ) ? sanitize_text_field( $_POST['subscription_price_' . $subscription_plan->id ] ) : '' );
 
-        if( !empty( $subscription_price ) )
+        // a price of 0 is a valid choice, so only a missing or non-numeric price keeps the plan price
+        if( is_numeric( $subscription_price ) )
             $amount = floatval( $subscription_price );
 
     }
@@ -1227,6 +1310,10 @@ function pms_calculate_payment_amount( $subscription_plan, $request_data = array
     if( function_exists( 'pms_in_calculate_discounted_amount' ) && !empty( $discount_code ) ){
 
         $discount_code = pms_in_get_discount_by_code( sanitize_text_field( $discount_code ) );
+
+        // the billing amount is what every renewal charges, so it only takes codes that apply to all recurring payments
+        if( $billing_amount == true && empty( $discount_code->recurring_payments ) )
+            $discount_code = false;
 
         if( $signup_fee_amount > 0 && apply_filters( 'pms_discount_exclude_signup_fee', false, $discount_code ) ){
             $amount -= $signup_fee_amount;

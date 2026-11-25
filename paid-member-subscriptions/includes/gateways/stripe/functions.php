@@ -318,6 +318,32 @@ function pms_stripe_get_meta_entry( $meta_key, $meta_value ){
     return false;
 }
 
+/**
+ * Whether a subscription or payment still waits for the buyer to come back from this intent's next action
+ *
+ * Older builds could leave the next action state behind after the intent was resolved, so only state saved together
+ * with its time counts, and only for $max_age. A return link is used within minutes.
+ *
+ * @param string $object_type 'subscription' or 'payment'
+ * @param int    $object_id
+ * @param string $intent_id
+ * @param int    $max_age     in seconds
+ *
+ * @return bool
+ */
+function pms_stripe_next_action_is_pending( $object_type, $object_id, $intent_id, $max_age = DAY_IN_SECONDS ){
+
+    $get_meta = $object_type == 'payment' ? 'pms_get_payment_meta' : 'pms_get_member_subscription_meta';
+
+    if( empty( $object_id ) || empty( $intent_id ) || $get_meta( $object_id, 'pms_stripe_next_action_intent_id', true ) !== $intent_id )
+        return false;
+
+    $saved_at = (int) $get_meta( $object_id, 'pms_stripe_next_action_time', true );
+
+    return $saved_at > time() - $max_age;
+
+}
+
 function pms_stripe_generate_customer_session(){
 
     if( !is_user_logged_in() )

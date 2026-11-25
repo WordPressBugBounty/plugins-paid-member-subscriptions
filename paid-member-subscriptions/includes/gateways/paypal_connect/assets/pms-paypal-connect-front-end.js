@@ -352,6 +352,7 @@ jQuery(function ($) {
 
         form_data.append( 'action', 'pms_ppcp_create_setup_token' )
         form_data.append( 'nonce', pms_paypal.pms_ppcp_create_setup_token_nonce )
+        form_data.append( 'subscription_id', $( '#pms-paygate-extra-fields-paypal_connect__placeholder' ).closest( 'form' ).find( 'input[name="subscription_id"]' ).val() || '' )
 
         return fetch( pms_paypal.ajax_url, {
             method     : 'post',
@@ -704,7 +705,8 @@ jQuery(function ($) {
 
             // Also verify that the selected plan is not free
             // A checkout that charges nothing now but bills later (100% first payment discount, Pro-Rate free period) still needs the button, so the payer can save PayPal for those payments
-            if( $pms_checked_subscription.data('price') > 0 || ( $.pms_checkout_is_setup_intents() && !$pms_selected_paygate.is(':disabled') ) ){
+            // - a free plan with a sign-up fee needs the button too, unless the gateways are disabled because nothing is charged
+            if( $pms_checked_subscription.data('price') > 0 || ( ( $.pms_plan_has_signup_fee( $pms_checked_subscription ) || $.pms_checkout_is_setup_intents() ) && !$pms_selected_paygate.is(':disabled') ) ){
 
                 let show_button = true
 

@@ -251,6 +251,32 @@ add_action( 'init', 'pms_payment_gateways_webhook_catcher', 2 );
 
 
 /*
+ * End a real listener request before the page renders.
+ *
+ * Handlers already ran on init. Some return without exiting, so a redirect here would answer a processed IPN with 302.
+ *
+ */
+function pms_stop_pay_gate_listener_request() {
+
+    if ( ! isset( $_GET['pay_gate_listener'] ) )
+        return;
+
+    $value = sanitize_text_field( wp_unslash( $_GET['pay_gate_listener'] ) );
+
+    $listeners = apply_filters( 'pms_pay_gate_listener_values', array( 'paypal_ipn', 'paypal_epipn', 'epipn', 'stripe', 'paypal_connect', 'authorize_net' ) );
+
+    if ( ! in_array( $value, $listeners, true ) )
+        return;
+
+    nocache_headers();
+    status_header( 200 );
+    exit;
+
+}
+add_action( 'template_redirect', 'pms_stop_pay_gate_listener_request', 0 );
+
+
+/*
  * If a payment process confirmation is provided in the request call the
  * payment gateway in question and process the confirmation
  *

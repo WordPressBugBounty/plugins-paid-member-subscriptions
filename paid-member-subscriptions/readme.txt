@@ -5,7 +5,7 @@ Tags: membership, paid membership, subscription, content restriction, membership
 Requires at least: 3.1
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 3.1.5
+Stable tag: 3.1.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -282,22 +282,26 @@ Please report security bugs found in the source code of the Paid Member Subscrip
 15. Available Add-ons for extending your membership site
 
 == Changelog ==
-= 3.1.5 =
-* Security: Comment feeds no longer list comments of restricted posts, and visitors without access see the restriction message instead of a restricted post's manual excerpt, in archives, feeds, REST and search. Thanks to Malvin Valerian Gultom and the Patchstack team for the report
-* Security: Restricted blocks and Elementor elements no longer appear in auto-generated excerpts in REST, feeds, search and embeds. Thanks to Malvin Valerian Gultom and the Patchstack team for the report
-* Security: The restricted post preview before the more tag applies block content restriction. Thanks to Malvin Valerian Gultom and the Patchstack team for the report
-* Security: WooCommerce - Restricted products show no description, short description or price in the Store API. Thanks to Malvin Valerian Gultom and the Patchstack team for the report
-* Security: Merge tag values no longer run as shortcodes in emails and restriction messages. Thanks to Ravi Dharmawan and the Patchstack team for the report
-* Security: Stripe Connect - The 3D Secure resume only completes the payment of its own subscription and member. Thanks to Shravan Ankush Kumbhar and the Patchstack team for the report
-* Security: Stripe Connect - A checkout completes only with a payment intent it created that matches the payment. Thanks to Anurag Dharmendra Kumar Maurya and the Patchstack team for the report
-* Security: Correctly charge a sign-up fee in a full discount scenario. Thanks to HoneyPunch and the Patchstack team for the report
-* Security: WooCommerce - Store API product listings, price ranges, search and price filters no longer include restricted products
-* Fix: PayPal Standard - Fix immediate failure with eCheck or payment review PayPal payments
-* Fix: PayPal Standard - Renewals are accepted when the first payment differed from the recurring charge, such as with a first-payment-only discount, or when the charged currency differs from the site currency
-* Fix: Stripe Connect - Renewals no longer fail with "unexpected keys in options array" when another plugin loads an older Stripe library
-* Fix: Stripe Connect - The checkout keeps working when Jetpack Boost or another optimizer concatenates JavaScript
-* Fix: Gift buyers see the success message when the webhook gives the gift before the 3D Secure check returns
-* Fix: Issue with TutorLMS Content Restriction not working correctly
-* Enhancement: PayPal Connect - The settings warn when a Cross-Origin-Opener-Policy header blocks onboarding
+= 3.1.6 =
+* Security: A checkout that still owes money, including a sign-up fee, requires a payment gateway on every form, including Profile Builder forms, plan changes and payment retries. Thanks to HoneyPunch and the Patchstack team for the report
+* Security: Login and success messages are no longer read from the URL, so a link can no longer make the login, register and account forms run shortcodes. Thanks to Santh and the Patchstack team for the report
+* Security: A page restricted with a redirect also redirects when the URL carries a payment gateway listener parameter. Thanks to Max Vision and the Patchstack team for the report
+* Security: Reports - Revenue totals are only returned to users who can open the Reports page. Thanks to Max Vision and the Patchstack team for the report
+* Security: A subscription plan only saves a user role that the plan editor offers, so a user who can edit plans cannot give members unwanted roles. Thanks to Jeremy Lim for the report
+* Security: Content Restriction - With "Include Restricted Posts in Queries" off, restricted posts no longer appear in archives, searches, the REST API, the Elementor Loop Grid and the Posts widget. Thanks to Kang MinSeok (AhnLab) and the Patchstack team for the report
+* Security: Improve PayPal IPN verifications around transaction amounts
+* Enhancement: PayPal Connect - Send the usage pattern when a PayPal account is saved and the stored credential details on renewals
+* Fix: Stripe Connect - With a 100% discount code, the Apple Pay sheet shows a free first period when nothing is charged today
+* Fix: Stripe Connect - A plan change whose checkout stops before the plan is saved, or a gift paid with a delayed method like SEPA, is correctly applied by the Webhook
+* Fix: Stripe Connect - Don't switch off recaptcha from other forms from the same page
+* Fix: Stripe Connect - Webhooks improvements
+* Fix: PayPal Connect - Show PayPal button for free plans with Sign-up Fees
+* Fix: PayPal Standard - The IPN listener answers 503 when it cannot reach PayPal to verify an IPN, so PayPal sends it again instead of it being lost. Thanks to Terminalstate for this report
+* Fix: PayPal Standard - An IPN with text that is not valid UTF-8 no longer erases the payment's log
+* Fix: Discount Codes - One-time codes no longer stay in the billing amount after an upgrade, plan change or renewal
+* Fix: Discount Codes - A recurring code that zeroes the renewal no longer activates the subscription with no expiry while the sign-up fee is unpaid
+* Fix: Discount Codes - With Multiple Currencies, a fixed discount that covers the default-currency total no longer hides the payment gateways when the buyer pays in another currency
+* Fix: Profile Builder - Checkout no longer fails without a message on forms with email confirmation when GDPR consent for logged-in users is on
+* Fix: Manual - Renewals of Pay What You Want plans with a sign-up fee charge the entered price instead of the plan price
 
 [Click Here](https://www.cozmoslabs.com/docs/paid-member-subscriptions/free-changelog/?utm_source=wp.org&utm_medium=pms-description-page&utm_campaign=PMSFree) to view the full changelog.

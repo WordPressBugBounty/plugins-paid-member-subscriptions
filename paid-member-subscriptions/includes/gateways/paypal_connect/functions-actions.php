@@ -76,12 +76,21 @@ function pms_ppcp_create_setup_token() {
         $subscription_plan = pms_get_subscription_plan( absint( $_POST['subscription_plan_id'] ) );
     }
 
+    // The subscription whose payment method is updated, so the new account is saved for the way it renews
+    $member_subscription = null;
+    if( !empty( $_POST['subscription_id'] ) ) {
+        $member_subscription = pms_get_member_subscription( absint( $_POST['subscription_id'] ) );
+
+        if( empty( $member_subscription->id ) || (int) $member_subscription->user_id !== get_current_user_id() )
+            $member_subscription = null;
+    }
+
     // Initialize PayPal gateway
     $gateway = pms_get_payment_gateway( 'paypal_connect' );
 
     $data = array(
         'success'        => true,
-        'setup_token_id' => $gateway->create_setup_token( $subscription_plan )
+        'setup_token_id' => $gateway->create_setup_token( $subscription_plan, $member_subscription )
     );
 
     echo json_encode( $data );

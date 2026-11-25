@@ -47,6 +47,9 @@ function pms_paypal_connect_payment_logs_system_error_messages( $message, $log )
         case 'paypal_psp_order_failed':
             $message = __( 'PayPal order failed.', 'paid-member-subscriptions' );
             break;
+        case 'paypal_psp_order_unconfirmed':
+            $message = __( 'PayPal did not confirm the order. The payment stays pending and is checked again on the next run.', 'paid-member-subscriptions' );
+            break;
         case 'paypal_order_creation_failed':
             $message = sprintf( __( 'PayPal order creation failed. Error code: <strong>%s</strong>', 'paid-member-subscriptions' ), ( !empty( $log['data']['data']['error_code'] ) ? $log['data']['data']['error_code'] : '-' ) );
             break;

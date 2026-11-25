@@ -288,27 +288,28 @@ Class PMS_Meta_Box_Subscription_Details extends PMS_Meta_Box {
                 $role->add_cap( $new_role, true );
             }
 
-            // Update all users user role if the value changes
-            if( !empty($current_role) && $current_role != $new_role ) {
+            if( ! pms_can_grant_subscription_plan_user_role( $new_role ) ) {
+                add_settings_error( 'pms-plans-metabox', 'pms-plans-metabox-user-role-error', __( 'The selected user role cannot be assigned to this subscription plan.', 'paid-member-subscriptions' ), 'error' );
+            } else {
 
-                // Get all members that are subscribed to the current subscription plan
-                $members = pms_get_members( array( 'subscription_plan_id' => $post_id ) );
+                if( !empty($current_role) && $current_role != $new_role ) {
 
-                foreach( $members as $member ) {
+                    $members = pms_get_members( array( 'subscription_plan_id' => $post_id ) );
 
-                    // Add new user role
-                    pms_add_user_role( $member->user_id, $new_role );
+                    foreach( $members as $member ) {
 
-                    // Remove old user role
-                    if( count(array_keys( pms_get_user_roles_by_plan_ids($member->get_subscriptions_ids()), $current_role )) == 1 )
-                        pms_remove_user_role( $member->user_id, $current_role );
+                        pms_add_user_role( $member->user_id, $new_role );
+
+                        if( count(array_keys( pms_get_user_roles_by_plan_ids($member->get_subscriptions_ids()), $current_role )) == 1 )
+                            pms_remove_user_role( $member->user_id, $current_role );
+
+                    }
 
                 }
 
-            }
+                update_post_meta( $post_id, 'pms_subscription_plan_user_role', $new_role );
 
-            // Update the subscription plan default user role
-            update_post_meta( $post_id, 'pms_subscription_plan_user_role', $new_role );
+            }
 
         }
 

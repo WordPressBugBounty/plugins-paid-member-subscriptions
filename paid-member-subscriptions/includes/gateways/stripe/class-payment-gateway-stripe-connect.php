@@ -234,14 +234,12 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
 
                 $intent = $this->create_setup_intent( sanitize_text_field( $_REQUEST['stripe_confirmation_token'] ), $subscription );
 
-                if( !empty( $intent->id ) )
-                    pms_update_member_subscription_meta( $subscription->id, 'pms_stripe_initial_payment_intent', $intent->id );
-
                 if( isset( $intent->next_action ) && !is_null( $intent->next_action ) && !empty( $intent->next_action->type ) ){
     
                     // Save the next step as subscription meta for free trial payments
                     pms_update_member_subscription_meta( $subscription->id, 'pms_stripe_next_action', 1 );
                     pms_update_member_subscription_meta( $subscription->id, 'pms_stripe_next_action_intent_id', $intent->id );
+                    pms_update_member_subscription_meta( $subscription->id, 'pms_stripe_next_action_time', time() );
 
                     // Mint a token that binds the eventual resume request to this browser
                     $resume_token = wp_hash( wp_generate_password( 32, false ) );
@@ -329,21 +327,40 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
         if( isset( $_REQUEST['payment_intent'] ) && isset( $_REQUEST['pms_stripe_connect_return_url'] ) && $_REQUEST['pms_stripe_connect_return_url'] == 1 )
             $form_location = 'stripe_return_url';
 
-        if( $form_location == 'renew_subscription' && empty( $_REQUEST['payment_intent'] ) && pms_get_member_subscription_meta( $subscription_id, 'pms_subscription_renewal_' . $this->payment_id, true ) != 'finished' )
-            pms_update_member_subscription_meta( $subscription_id, 'pms_subscription_renewal_' . $this->payment_id, 'started' );
-
         if( isset( $payment->status ) && $payment->status == 'completed' ){
 
             // If the payment is completed because the webhook was received already we don't want to touch it
             // But the payment can also be completed when a 100% discount code is used and in that scenario we need to continue
             if( empty( $_REQUEST['discount_code'] ) || ( !empty( $_REQUEST['discount_code'] ) && $payment->amount != 0 ) ){
 
+                $intent = null;
+
+                if( !empty( $_REQUEST['payment_intent'] ) && sanitize_text_field( $_REQUEST['payment_intent'] ) === $payment->transaction_id ){
+
+                    try {
+                        $intent = $this->stripe_client->paymentIntents->retrieve( $payment->transaction_id );
+                    } catch( Exception $e ){
+                        $intent = null;
+                    }
+
+                }
+
+                // Back from an off-site payment page after the webhook completed the payment
+                if( $form_location == 'stripe_return_url' ){
+
+                    if( empty( $intent ) || !$this->return_url_client_secret_matches( $intent ) || empty( $intent->metadata->request_location ) )
+                        return false;
+
+                    $form_location = $intent->metadata->request_location;
+
+                }
+
                 // The payment is already completed (e.g. the webhook arrived first), so the resume
                 // state is spent. Clear it here too, not only in the resume branch below.
                 $this->delete_next_action_meta( $payment_id, $subscription_id );
 
-                if( !empty( $_REQUEST['payment_intent'] ) )
-                    $this->maybe_apply_payment_skipped_by_webhook( $payment, $subscription_id, sanitize_text_field( $_REQUEST['payment_intent'] ) );
+                if( !empty( $intent ) )
+                    $this->maybe_apply_payment_skipped_by_webhook( $payment, $subscription_id, $intent );
 
                 $data = array(
                     'success'      => true,
@@ -379,10 +396,12 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
                     $checkout_data = PMS_AJAX_Checkout_Handler::get_checkout_data();
                     $checkout_data['currency'] = !empty( $payment->currency ) ? $payment->currency : pms_get_active_currency();
 
+                    // A webhook has no checkout request, so it cannot price the subscription again, e.g. in the currency the member picked
+                    if( isset( $this->subscription_data['billing_amount'] ) )
+                        $checkout_data['billing_amount'] = $this->subscription_data['billing_amount'];
+
                     pms_add_payment_meta( $payment->id, 'pms_checkout_data', $checkout_data );
                 }
-
-                pms_update_member_subscription_meta( $subscription->id, 'pms_stripe_initial_payment_intent', $payment_intent->id );
 
                 // Maybe send request back to front-end for further actions
                 if( isset( $payment_intent->next_action ) && !is_null( $payment_intent->next_action ) && !empty( $payment_intent->next_action->type ) ){
@@ -400,6 +419,7 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
                     // Save the next step to the payment as well
                     pms_update_payment_meta( $payment->id, 'pms_stripe_next_action', 1 );
                     pms_update_payment_meta( $payment->id, 'pms_stripe_next_action_intent_id', $payment_intent->id );
+                    pms_update_payment_meta( $payment->id, 'pms_stripe_next_action_time', time() );
 
                     // Mint a token that binds the eventual resume request to this browser
                     $resume_token = wp_hash( wp_generate_password( 32, false ) );
@@ -424,13 +444,20 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
 
                 $payment_method = $this->get_reusable_payment_method( $payment_intent );
 
-                // Save Customer and Card for this subscription
-                pms_update_member_subscription_meta( $subscription->id, '_stripe_customer_id', $payment_intent->customer );
-                pms_update_member_subscription_meta( $subscription->id, '_stripe_card_id', $payment_method );
+                // A gift subscription goes to the recipient, so neither it nor its owner keeps the buyer's customer and payment method
+                $is_gift = $form_location == 'gift_subscription';
 
-                // Save Customer to usermeta
-                update_user_meta( $subscription->user_id, 'pms_stripe_customer_id', $payment_intent->customer );
-                
+                if( !$is_gift ){
+
+                    // Save Customer and Card for this subscription
+                    pms_update_member_subscription_meta( $subscription->id, '_stripe_customer_id', $payment_intent->customer );
+                    pms_update_member_subscription_meta( $subscription->id, '_stripe_card_id', $payment_method );
+
+                    // Save Customer to usermeta
+                    update_user_meta( $subscription->user_id, 'pms_stripe_customer_id', $payment_intent->customer );
+
+                }
+
                 if( !empty( $payment_intent->status ) && in_array( $payment_intent->status, array( 'succeeded', 'processing' ) ) ){
 
                     // Complete Payment
@@ -462,9 +489,21 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
                     $this->save_trial_card( $subscription->id, $payment_intent->payment_method );
 
                     // Save card expiration info
-                    $this->save_payment_method_expiration_data( $subscription->id, $payment_method );
-                    
+                    if( !$is_gift )
+                        $this->save_payment_method_expiration_data( $subscription->id, $payment_method );
+
                     do_action( 'pms_checkout_after_payment_is_processed', true, $subscription, $form_location );
+
+                    // The form handler writes the subscription after this returns, and applies this filter last before its write.
+                    // Claiming there means a request that dies first, even on a fatal error, leaves the checkout to the webhook.
+                    add_filter( 'pms_checkout_subscription_data_before_update', function( $subscription_data ) use ( $subscription, $payment_intent, $payment, $form_location ){
+
+                        if( !$this->claim_intent( $subscription->id, $payment_intent->id ) )
+                            die( json_encode( array( 'success' => true, 'redirect_url' => PMS_AJAX_Checkout_Handler::get_success_redirect_url( $form_location, $payment->id ) ) ) );
+
+                        return $subscription_data;
+
+                    }, PHP_INT_MAX );
 
                     return true;
 
@@ -498,10 +537,19 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
             if( !$this->can_resume_intent( $intent_id, $payment, $subscription_id ) )
                 return false;
 
-            if( !empty( $_REQUEST['setup_intent'] ) && $_REQUEST['setup_intent'] == true ){
-                $intent = $this->stripe_client->setupIntents->retrieve( $intent_id );
-            } else {
-                $intent = $this->stripe_client->paymentIntents->retrieve( $intent_id );
+            // The ID says which kind of intent it is, the request's setup_intent flag only reflects what the form expected
+            try {
+
+                if( strpos( $intent_id, 'seti_' ) === 0 )
+                    $intent = $this->stripe_client->setupIntents->retrieve( $intent_id );
+                else
+                    $intent = $this->stripe_client->paymentIntents->retrieve( $intent_id );
+
+            } catch( Exception $e ){
+
+                error_log( '[STRIPE] Error retrieving intent ' . $intent_id . ': ' . $e->getMessage() );
+                return false;
+
             }
 
             if( $form_location == 'stripe_return_url' ){
@@ -528,15 +576,22 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
 
             $payment_method = $this->get_reusable_payment_method( $intent );
 
+            // A gift subscription goes to the recipient, so neither it nor its owner keeps the buyer's customer and payment method
+            $is_gift = $form_location == 'gift_subscription';
+
             // Set PaymentMethod
             if( !empty( $intent->customer ) ){
 
-                // Save Customer and Card for this subscription
-                pms_update_member_subscription_meta( $subscription_id, '_stripe_customer_id', $intent->customer );
-                pms_update_member_subscription_meta( $subscription_id, '_stripe_card_id', $payment_method );
+                if( !$is_gift ){
 
-                // Save Customer to usermeta
-                update_user_meta( $subscription->user_id, 'pms_stripe_customer_id', $intent->customer );
+                    // Save Customer and Card for this subscription
+                    pms_update_member_subscription_meta( $subscription_id, '_stripe_customer_id', $intent->customer );
+                    pms_update_member_subscription_meta( $subscription_id, '_stripe_card_id', $payment_method );
+
+                    // Save Customer to usermeta
+                    update_user_meta( $subscription->user_id, 'pms_stripe_customer_id', $intent->customer );
+
+                }
 
                 $this->update_customer_information( $intent->customer );
 
@@ -585,16 +640,16 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
                     $this->stripe_client->paymentMethods->update( $intent->payment_method->id, [ 'allow_redisplay' => 'always' ] );
                 }
 
-                // Update subscription
-                $this->update_subscription( $subscription, $form_location, $has_trial, $is_recurring, $checkout_data );
+                $this->update_subscription( $subscription, $form_location, $has_trial, $is_recurring, $checkout_data, $intent->id );
 
                 // If subscription had a trial, save card fingerprint
                 $this->save_trial_card( $subscription_id, $intent->payment_method );
 
                 // Save card expiration info
-                $this->save_payment_method_expiration_data( $subscription_id, $payment_method );
+                if( !$is_gift )
+                    $this->save_payment_method_expiration_data( $subscription_id, $payment_method );
 
-                do_action( 'pms_stripe_checkout_processed', isset( $_REQUEST['setup_intent'] ) ? 'setup_intent' : 'payment_intent', $subscription_id, $payment->id, $form_location );
+                do_action( 'pms_stripe_checkout_processed', $intent->object, $subscription_id, $payment->id, $form_location );
 
                 do_action( 'pms_checkout_after_payment_is_processed', true, $subscription, $form_location );
 
@@ -1052,7 +1107,6 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
 
         $stored_intent_ids = array(
             pms_get_member_subscription_meta( $subscription_id, 'pms_stripe_next_action_intent_id', true ),
-            pms_get_member_subscription_meta( $subscription_id, 'pms_stripe_initial_payment_intent', true ),
         );
 
         if( !empty( $payment->id ) ){
@@ -1194,7 +1248,7 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
 
             $redirect_url = add_query_arg( array(
                 'pmsscscd'  => base64_encode('update_payment_method'),
-                'pmsscsmsg' => base64_encode( __( 'Payment method updated successfully.', 'paid-member-subscriptions' ) ),
+                'pmsscsmsg' => pms_store_redirect_message( __( 'Payment method updated successfully.', 'paid-member-subscriptions' ) ),
             ), $redirect_url );
 
 
@@ -1485,36 +1539,15 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
 
     }
 
-    private function maybe_apply_payment_skipped_by_webhook( $payment, $subscription_id, $intent_id ){
-
-        if( $intent_id !== $payment->transaction_id )
-            return;
-
-        try {
-            $intent = $this->stripe_client->paymentIntents->retrieve( $intent_id );
-        } catch( Exception $e ){
-            return;
-        }
+    private function maybe_apply_payment_skipped_by_webhook( $payment, $subscription_id, $intent ){
 
         if( $intent->status != 'succeeded' || empty( $intent->metadata->request_location ) )
             return;
 
         $form_location = $intent->metadata->request_location;
-
-        if( !in_array( $form_location, array( 'upgrade_subscription', 'downgrade_subscription', 'change_subscription', 'renew_subscription', 'gift_subscription' ) ) )
-            return;
-
-        $subscription = pms_get_member_subscription( $subscription_id );
+        $subscription  = pms_get_member_subscription( $subscription_id );
 
         if( empty( $subscription->id ) )
-            return;
-
-        if( $form_location == 'renew_subscription' )
-            $already_applied = pms_get_member_subscription_meta( $subscription->id, 'pms_subscription_renewal_' . $payment->id, true ) == 'finished';
-        else
-            $already_applied = $subscription->subscription_plan_id == $payment->subscription_id;
-
-        if( $already_applied )
             return;
 
         $checkout_data = pms_get_payment_meta( $payment->id, 'pms_checkout_data', true );
@@ -1525,27 +1558,17 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
         $checkout_data['subscription_plans'] = $payment->subscription_id;
         $checkout_data['checkout_amount']    = $payment->amount;
 
-        $this->update_subscription( $subscription, $form_location, $this->intent_metadata_flag( $intent, 'has_trial' ), $this->intent_metadata_flag( $intent, 'is_recurring' ), $checkout_data );
-
-        do_action( 'pms_checkout_after_payment_is_processed', true, $subscription, $form_location );
+        if( $this->update_subscription( $subscription, $form_location, $this->intent_metadata_flag( $intent, 'has_trial' ), $this->intent_metadata_flag( $intent, 'is_recurring' ), $checkout_data, $intent->id ) )
+            do_action( 'pms_checkout_after_payment_is_processed', true, $subscription, $form_location );
 
     }
 
-    public function update_subscription( $subscription, $form_location, $has_trial = false, $is_recurring = false, $checkout_data = array() ){
+    public function update_subscription( $subscription, $form_location, $has_trial = false, $is_recurring = false, $checkout_data = array(), $intent_id = '' ){
 
         if( empty( $subscription ) || empty( $form_location ) )
             return false;
 
         $payment_id = $this->payment_id;
-
-        // If this is a subscription renewal, skip processing if it was already processed
-        if( $form_location == 'renew_subscription' ){
-
-            $renewal_status = pms_get_member_subscription_meta( $subscription->id, 'pms_subscription_renewal_' . $payment_id, true );
-
-            if( $renewal_status == 'finished' )
-                return true;
-        }
 
         if ( $form_location === 'psp' ) {
             return $this->maybe_advance_subscription_after_psp_webhook( $subscription, $checkout_data );
@@ -1575,8 +1598,11 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
 
             $subscription_data['status'] = 'active';
 
-            // Billing amount needs to be recalculated with all the modifiers that can apply
-            $subscription_data['billing_amount'] = pms_calculate_payment_amount( $subscription_plan, $checkout_data, true );
+            // Billing amount needs to be recalculated with all the modifiers that can apply, unless the checkout saved the amount it priced
+            if( isset( $checkout_data['billing_amount'] ) )
+                $subscription_data['billing_amount'] = $checkout_data['billing_amount'];
+            else
+                $subscription_data['billing_amount'] = pms_calculate_payment_amount( $subscription_plan, $checkout_data, true );
 
         } else {
 
@@ -1600,6 +1626,26 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
         if ( $form_location === 'retry_payment' ) {
             $subscription_data['billing_last_payment'] = date( 'Y-m-d H:i:s' );
         }
+
+        if( $form_location == 'gift_subscription' ){
+
+            // Gift Subscriptions 1.9.19 and older read the gifted plan from the request, which the buyer controls. Gift only the plan that was paid for.
+            $gift_payment = pms_get_payment( $payment_id );
+
+            if( isset( $_POST['subscription_plans'] ) && !empty( $gift_payment->subscription_id ) )
+                $_POST['subscription_plans'] = $gift_payment->subscription_id;
+
+            $subscription_data = apply_filters( 'pms_checkout_subscription_data_before_update', $subscription_data, $subscription, $form_location );
+
+            // Gift Subscriptions sets the gifted plan only once the gift payment is completed. Until then there is
+            // nothing to apply, and the purchaser's subscription must not move to plan 0.
+            if( empty( $subscription_data['subscription_plan_id'] ) )
+                return false;
+
+        }
+
+        if( !empty( $intent_id ) && !$this->claim_intent( $subscription->id, $intent_id ) )
+            return false;
 
         switch( $form_location ) {
 
@@ -1680,8 +1726,6 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
 
                 $subscription->update( $subscription_data );
 
-                pms_update_member_subscription_meta( $subscription->id, 'pms_subscription_renewal_' . $payment_id, 'finished' );
-
                 pms_add_member_subscription_log( $subscription->id, 'subscription_renewed_manually', array( 'until' => $expiration_date ) );
 
                 pms_delete_member_subscription_meta( $subscription->id, 'pms_retry_payment' );
@@ -1690,19 +1734,6 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
 
             // gift subscriptions form
             case 'gift_subscription':
-
-                // Gift Subscriptions 1.9.19 and older read the gifted plan from the request, which the buyer controls. Gift only the plan that was paid for.
-                $gift_payment = pms_get_payment( $payment_id );
-
-                if( isset( $_POST['subscription_plans'] ) && !empty( $gift_payment->subscription_id ) )
-                    $_POST['subscription_plans'] = $gift_payment->subscription_id;
-
-                $subscription_data = apply_filters( 'pms_checkout_subscription_data_before_update', $subscription_data, $subscription, $form_location );
-
-                // Gift Subscriptions sets the gifted plan only once the gift payment is completed, and only once. Otherwise
-                // the plan stays empty, and the purchaser's subscription must not move to plan 0.
-                if( empty( $subscription_data['subscription_plan_id'] ) )
-                    break;
 
                 $subscription->update( $subscription_data );
 
@@ -1990,7 +2021,6 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
                 if( $payment->status != 'completed' )
                     $payment->log_data( 'stripe_intent_processing' );
 
-                // process subscription
                 $this->webhooks_process_subscription( $payment, $data );
 
                 break;
@@ -2053,15 +2083,31 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
 
                 $member_subscription = pms_get_member_subscription( $subscription_id );
 
-                // update subscription
-                if( $member_subscription->status != 'active' && !empty( $data->metadata->request_location ) ){
+                $request_location     = !empty( $data->metadata->request_location ) ? sanitize_text_field( $data->metadata->request_location ) : '';
+                $subscription_plan_id = !empty( $data->metadata->subscription_plan_id ) ? absint( $data->metadata->subscription_plan_id ) : 0;
+
+                // Stripe can resend an event for up to 30 days
+                $is_pending_intent = pms_stripe_next_action_is_pending( 'subscription', $subscription_id, $data->id, 30 * DAY_IN_SECONDS );
+
+                // A webhook has no $_POST, so without the plan the SetupIntent was created for, a plan change would activate the subscription's current plan
+                $plan_is_known = !empty( $subscription_plan_id ) || !in_array( $request_location, array( 'upgrade_subscription', 'downgrade_subscription', 'change_subscription' ) );
+
+                if( $member_subscription->status != 'active' && !empty( $request_location ) && $is_pending_intent && $plan_is_known ){
 
                     $this->update_subscription(
                         $member_subscription,
-                        sanitize_text_field( $data->metadata->request_location ),
+                        $request_location,
                         $this->intent_metadata_flag( $data, 'has_trial' ),
-                        $this->intent_metadata_flag( $data, 'is_recurring' )
+                        $this->intent_metadata_flag( $data, 'is_recurring' ),
+                        array( 'subscription_plans' => $subscription_plan_id ),
+                        $data->id
                     );
+
+                    // Renewals charge the customer the payment method is attached to. Without the return, nothing else saves it.
+                    if( !empty( $data->customer ) && is_string( $data->customer ) ){
+                        pms_update_member_subscription_meta( $subscription_id, '_stripe_customer_id', sanitize_text_field( $data->customer ) );
+                        update_user_meta( $member_subscription->user_id, 'pms_stripe_customer_id', sanitize_text_field( $data->customer ) );
+                    }
 
                 }
 
@@ -2246,8 +2292,12 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
             }
             
             if( apply_filters( 'pms_stripe_connect_webhooks_always_update_subscription', true, $subscription, $data ) ) {
-                $this->update_subscription( $subscription, sanitize_text_field( $data->metadata->request_location ), $has_trial, $is_recurring, $checkout_data );
+                $this->update_subscription( $subscription, sanitize_text_field( $data->metadata->request_location ), $has_trial, $is_recurring, $checkout_data, $data->id );
             }
+
+            // A gift subscription goes to the recipient, so neither it nor its owner keeps the buyer's customer and payment method
+            if( $data->metadata->request_location == 'gift_subscription' )
+                return;
 
             // Save Customer to Subscription and User if it's not present
             $subscription_customer = pms_get_member_subscription_meta( $subscription->id, '_stripe_customer_id', true );
@@ -3204,6 +3254,35 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
     }
 
     /**
+     * Claims the one application of a checkout to its subscription. The request that writes the subscription
+     * claims right before its write, so a request that dies or has nothing to apply leaves the checkout to the next applier.
+     *
+     * @param int    $subscription_id
+     * @param string $intent_id
+     *
+     * @return bool
+     */
+    private function claim_intent( $subscription_id, $intent_id ) {
+
+        global $wpdb;
+
+        $meta_id = pms_add_member_subscription_meta( $subscription_id, 'pms_stripe_intent_applied', $intent_id );
+
+        if( empty( $meta_id ) )
+            return false;
+
+        $first_meta_id = $wpdb->get_var( $wpdb->prepare( "SELECT MIN(meta_id) FROM {$wpdb->prefix}pms_member_subscriptionmeta WHERE member_subscription_id = %d AND meta_key = %s AND meta_value = %s", $subscription_id, 'pms_stripe_intent_applied', $intent_id ) );
+
+        if( (int) $first_meta_id === (int) $meta_id )
+            return true;
+
+        delete_metadata_by_mid( 'member_subscription', $meta_id );
+
+        return false;
+
+    }
+
+    /**
      * Removes the stored Stripe SCA "next action" resume state from a payment and/or its
      * subscription. Called once the intent is confirmed resolved so a request that never
      * reaches a resolved intent leaves the state in place for a genuine retry.
@@ -3217,12 +3296,14 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
             pms_delete_member_subscription_meta( $subscription_id, 'pms_stripe_next_action' );
             pms_delete_member_subscription_meta( $subscription_id, 'pms_stripe_next_action_intent_id' );
             pms_delete_member_subscription_meta( $subscription_id, 'pms_stripe_next_action_token' );
+            pms_delete_member_subscription_meta( $subscription_id, 'pms_stripe_next_action_time' );
         }
 
         if( !empty( $payment_id ) ) {
             pms_delete_payment_meta( $payment_id, 'pms_stripe_next_action' );
             pms_delete_payment_meta( $payment_id, 'pms_stripe_next_action_intent_id' );
             pms_delete_payment_meta( $payment_id, 'pms_stripe_next_action_token' );
+            pms_delete_payment_meta( $payment_id, 'pms_stripe_next_action_time' );
         }
 
     }

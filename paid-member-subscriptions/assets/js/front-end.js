@@ -673,7 +673,8 @@ jQuery( function($) {
                         return false
                     }
 
-                    if ( $checked.data('price') && $checked.data('price' ) > 0) {
+                    // a free plan with a sign-up fee is paid now, the same check as on load
+                    if ( ( $checked.data('price') && $checked.data('price') > 0 ) || $.pms_plan_has_signup_fee( $checked ) ) {
                         only_free_plans = false
                     }
 

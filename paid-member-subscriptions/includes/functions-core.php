@@ -111,6 +111,64 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 
     /**
+     * Save a message the next request can show, and return its token.
+     *
+     * The token goes in the query string. The message text stays on the server.
+     *
+     * @param string $message
+     * @return string
+     */
+    function pms_store_redirect_message( $message ) {
+
+        $message = (string) $message;
+
+        // The same text always maps to one transient, so a login flood does not add a row per attempt.
+        $token = substr( wp_hash( $message ), 0, 20 );
+
+        set_transient( 'pms_redirect_message_' . $token, $message, 15 * MINUTE_IN_SECONDS );
+
+        return $token;
+
+    }
+
+
+    /**
+     * Message saved for a redirect token, or an empty string.
+     *
+     * @param mixed $token
+     * @return string
+     */
+    function pms_get_redirect_message( $token ) {
+
+        if ( ! is_string( $token ) || ! preg_match( '/\A[A-Za-z0-9]{20}\z/', $token ) )
+            return '';
+
+        $message = get_transient( 'pms_redirect_message_' . $token );
+
+        if ( ! is_string( $message ) )
+            return '';
+
+        return $message;
+
+    }
+
+
+    /**
+     * Turn square brackets into HTML entities so a later shortcode pass leaves them as text.
+     *
+     * do_shortcode() turns &#91; back into a bracket after the callback returns, so this uses &#091;.
+     *
+     * @param string $text
+     * @return string
+     */
+    function pms_encode_shortcode_brackets( $text ) {
+
+        return str_replace( array( '[', ']' ), array( '&#091;', '&#093;' ), (string) $text );
+
+    }
+
+
+    /**
      * Checks to see if there are any success messages somewhere in the
      * URL and add them to the success object
      *
@@ -120,17 +178,25 @@ if ( ! defined( 'ABSPATH' ) ) exit;
         if( !isset($_REQUEST) )
             return;
 
-        // If there is a success message in the request add it directly
-        if( isset( $_REQUEST['pmsscscd'] ) && isset( $_REQUEST['pmsscsmsg'] ) ) {
+        $use_gateway_message = isset( $_REQUEST['pmsscscd'] ) && ! isset( $_REQUEST['pmsscsmsg'] );
 
-            $message_code =  sanitize_text_field( base64_decode( $_REQUEST['pmsscscd'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-            $message      =  sanitize_text_field( base64_decode( $_REQUEST['pmsscsmsg'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+        // The code selects the notice. The message is a token for text this plugin stored.
+        if( isset( $_REQUEST['pmsscscd'] ) && isset( $_REQUEST['pmsscsmsg'] ) && is_string( $_REQUEST['pmsscscd'] ) && is_string( $_REQUEST['pmsscsmsg'] ) ) {
 
-            pms_success()->add( $message_code, $message );
+            $message_code = sanitize_text_field( base64_decode( wp_unslash( $_REQUEST['pmsscscd'] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+            $message      = sanitize_text_field( pms_get_redirect_message( sanitize_text_field( wp_unslash( $_REQUEST['pmsscsmsg'] ) ) ) );
+
+            if ( $message !== '' )
+                pms_success()->add( $message_code, $message );
+            else
+                // An empty lookup means the token expired. Build the notice from the gateway action.
+                $use_gateway_message = true;
+
+        }
 
         // If there is no message, but the code is present check to see for a gateway action present
         // and add messages
-        } elseif( isset( $_REQUEST['pmsscscd'] ) && !isset( $_REQUEST['pmsscsmsg'] ) ) {
+        if ( $use_gateway_message ) {
 
             $message_code = sanitize_text_field( base64_decode( $_REQUEST['pmsscscd'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 
@@ -294,10 +360,13 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
         $hasRun = true;
 
+        // KSES turns &#091; back into a bracket, so encode after it.
+        $output = pms_encode_shortcode_brackets( wp_kses_post( $output ) );
+
         if( $return )
-            return wp_kses_post( $output );
-        else
-            echo wp_kses_post( $output );
+            return $output;
+
+        echo $output; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses_post ran first, then brackets were encoded.
 
     }
 
@@ -1325,7 +1394,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
              */
             $pms_serial_number        = pms_get_serial_number();
             $pms_serial_number_status = pms_get_serial_number_status();
-            $license_details          = get_option( 'pms_license_details', false );
+            $license_details          = pms_get_license_details();
 
             if( empty( $pms_serial_number ) || $pms_serial_number_status == 'missing' ) {
 
@@ -1627,10 +1696,18 @@ if ( ! defined( 'ABSPATH' ) ) exit;
         if( !pms_bf_promotion_is_active() )
             return false;
 
+        // The license is network-wide, and a subsite may not run the paid plugin even when the network owns it
+        if( is_multisite() && !is_main_site() )
+            return false;
+
         if( !defined( 'PMS_PAID_PLUGIN_DIR' ) )
             return true;
 
-        $license_details = get_option( 'pms_license_details', false );
+        // Unlimited already includes everything the promotion sells
+        if( PAID_MEMBER_SUBSCRIPTIONS === 'Paid Member Subscriptions Unlimited' )
+            return false;
+
+        $license_details = pms_get_license_details();
 
         if( !empty( $license_details ) ){
 
@@ -1685,7 +1762,7 @@ function pms_get_license_issues(){
     // If paid version is installed, check for license issues
     $pms_serial_number        = pms_get_serial_number();
     $pms_serial_number_status = pms_get_serial_number_status();
-    $license_details          = get_option( 'pms_license_details', false );
+    $license_details          = pms_get_license_details();
     
     // Check if serial number is missing
     if( empty( $pms_serial_number ) || $pms_serial_number_status == 'missing' ) {

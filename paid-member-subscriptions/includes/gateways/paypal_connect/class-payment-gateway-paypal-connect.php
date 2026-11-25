@@ -105,7 +105,8 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
             'change_subscription_payment_method_admin',
             'update_payment_method',
             'billing_cycles',
-            'refunds'
+            'refunds',
+            'idempotent_renewals'
         );
 
         $this->endpoint    = $this->test_mode ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com';
@@ -325,11 +326,18 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
                 $checkout_data['has_trial']     = false;
                 $checkout_data['currency']      = !empty( $payment->currency ) ? $payment->currency : pms_get_active_currency();
 
+                // A webhook has no checkout request, so it cannot price the subscription again, e.g. in the currency the member picked
+                if( isset( $this->subscription_data['billing_amount'] ) )
+                    $checkout_data['billing_amount'] = $this->subscription_data['billing_amount'];
+
                 pms_add_payment_meta( $payment->id, 'pms_checkout_data', $checkout_data );
 
                 // Set Payment ID as custom ID for the order
                 $this->update_order( $paypal_order_id, [ 'custom_id' => $payment->id, 'invoice_id' => $this->get_invoice_id_for_paypal( $payment->id ) ] );
-                
+
+                // The capture's webhook can arrive before this request writes the subscription. It leaves the write to this request, unless the request died.
+                pms_add_payment_meta( $payment->id, 'pms_paypal_checkout_capture_started', time() );
+
                 // Capture the order
                 $order = $this->capture_order( $paypal_order_id );
 
@@ -343,8 +351,10 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
                         'transaction_id' => $this->get_transaction_id( $order ) )
                     );
 
+                    $is_gift = $this->is_gift_checkout();
+
                     // Save payment method
-                    if( !empty( $order['payment_source']['paypal'] ) && !empty( $order['payment_source']['paypal']['attributes'] ) ){
+                    if( !$is_gift && !empty( $order['payment_source']['paypal'] ) && !empty( $order['payment_source']['paypal']['attributes'] ) ){
                         $attributes = $order['payment_source']['paypal']['attributes'];
 
                         if( !empty( $attributes['vault'] ) ){
@@ -368,7 +378,7 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
                     }
 
                     // Store PayPal Email address to be able to tell the user which account is used for the payment
-                    if( !empty( $order['payment_source']['paypal']['email_address'] ) )
+                    if( !$is_gift && !empty( $order['payment_source']['paypal']['email_address'] ) )
                         pms_update_member_subscription_meta( $subscription_id, '_paypal_payee_email', sanitize_text_field( $order['payment_source']['paypal']['email_address'] ) );
 
                     // Update subscription
@@ -380,10 +390,26 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
                     //     'redirect_url' => PMS_AJAX_Checkout_Handler::get_success_redirect_url( $this->form_location, $payment->id ),
                     // );
 
+                    // The form handler writes the subscription after this returns, and applies this filter last before its write.
+                    // Claiming there means a request that dies first leaves the checkout to the webhook.
+                    $form_location = $this->form_location;
+
+                    add_filter( 'pms_checkout_subscription_data_before_update', function( $subscription_data ) use ( $payment, $form_location ){
+
+                        if( !$this->claim_checkout( $payment->id ) )
+                            die( json_encode( array( 'success' => true, 'redirect_url' => PMS_AJAX_Checkout_Handler::get_success_redirect_url( $form_location, $payment->id ) ) ) );
+
+                        return $subscription_data;
+
+                    }, PHP_INT_MAX );
+
                     return true;
 
 
                 } else {
+
+                    // This request writes nothing, so the webhook applies a capture that completes later right away
+                    pms_delete_payment_meta( $payment->id, 'pms_paypal_checkout_capture_started' );
 
                     // $data = array(
                     //     'success'      => false,
@@ -396,6 +422,11 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
 
             }
         }
+
+        // A checkout is approved in PayPal: it sends an order, or a setup token for an account saved in this request.
+        // Only scheduled payments may charge an account saved earlier.
+        if( PMS_Form_Handler::get_request_form_location() != '' && empty( $_POST['paypal_vault_setup_token'] ) )
+            return false;
 
         // PSP RECURRING
         // Get the customer and card id from the database
@@ -421,14 +452,40 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
 
         $psp_checkout_data = apply_filters( 'pms_paypal_connect_psp_checkout_data', $psp_checkout_data, $subscription, $payment );
 
-        pms_add_payment_meta( $payment->id, 'pms_checkout_data', $psp_checkout_data );
+        pms_add_payment_meta( $payment->id, 'pms_checkout_data', $psp_checkout_data, true );
 
         if( !empty( $payment->amount ) ) {
 
+            // A renewal attempt can be sent again after a crash or a timeout. PayPal answers a request ID it has seen
+            // with the order of the first request and does not charge again, so the attempt keeps one ID.
+            $renewal_request_id = pms_get_payment_meta( $payment->id, 'pms_renewal_attempt', true ) != '' ? 'pms-renewal-' . $this->generate_site_unique_string() . '-' . $payment->id : '';
+
+            // An earlier run already sent this request and may have been charged for it
+            $sent_before = !empty( $renewal_request_id ) && is_array( $payment->logs ) && in_array( 'paypal_psp_order_created', wp_list_pluck( $payment->logs, 'type' ) );
+            $no_answer   = false;
+
             $payment->log_data( 'paypal_psp_order_created' );
-            
+
             // Create order
-            $order = $this->create_order( $this->subscription_plan, $payment, $vault_id );
+            $order = $this->create_order( $this->subscription_plan, $payment, $vault_id, $renewal_request_id, $no_answer );
+
+            if( !empty( $renewal_request_id ) ){
+
+                // A repeated request can come back without the capture, so the order is read to see what the first request did
+                if( !empty( $order['id'] ) && $this->get_captured_payment( $order ) === false )
+                    $order = $this->get_order( $order['id'] );
+
+                // Only the order tells if PayPal charged. Without it a refusal settles nothing once a request has gone out,
+                // so the payment stays pending and the renewal run sends the same request again.
+                if( empty( $order['id'] ) && ( $no_answer || $sent_before ) ){
+
+                    $payment->log_data( 'paypal_psp_order_unconfirmed' );
+
+                    return null;
+
+                }
+
+            }
 
             // Order status can be Completed when the capture isn't, we need to check the capture
             $order_capture = $this->get_captured_payment( $order );
@@ -743,8 +800,11 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
 
             $subscription_data['status'] = 'active';
 
-            // Billing amount needs to be recalculated with all the modifiers that can apply
-            $subscription_data['billing_amount'] = pms_calculate_payment_amount( $subscription_plan, $checkout_data, true );
+            // Billing amount needs to be recalculated with all the modifiers that can apply, unless the checkout saved the amount it priced
+            if( isset( $checkout_data['billing_amount'] ) )
+                $subscription_data['billing_amount'] = $checkout_data['billing_amount'];
+            else
+                $subscription_data['billing_amount'] = pms_calculate_payment_amount( $subscription_plan, $checkout_data, true );
 
         } else {
 
@@ -757,6 +817,9 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
         if ( $form_location === 'retry_payment' ) {
             $subscription_data['billing_last_payment'] = date( 'Y-m-d H:i:s' );
         }
+
+        if( !$this->claim_checkout( $this->payment_id ) )
+            return false;
 
         switch( $form_location ) {
 
@@ -888,6 +951,34 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
     }
 
     /**
+     * Claims the one application of a checkout to its subscription. The request that writes the subscription
+     * claims right before its write, so a request that dies before it leaves the checkout to the webhook.
+     *
+     * @param int $payment_id
+     *
+     * @return bool
+     */
+    private function claim_checkout( $payment_id ) {
+
+        global $wpdb;
+
+        $meta_id = pms_add_payment_meta( $payment_id, 'pms_paypal_checkout_applied', time() );
+
+        if( empty( $meta_id ) )
+            return false;
+
+        $first_meta_id = $wpdb->get_var( $wpdb->prepare( "SELECT MIN(meta_id) FROM {$wpdb->prefix}pms_paymentmeta WHERE payment_id = %d AND meta_key = %s", $payment_id, 'pms_paypal_checkout_applied' ) );
+
+        if( (int) $first_meta_id === (int) $meta_id )
+            return true;
+
+        delete_metadata_by_mid( 'payment', $meta_id );
+
+        return false;
+
+    }
+
+    /**
      * Abort webhook handling when the payment row is missing or was created under a different gateway.
      *
      * @param PMS_Payment $payment Payment loaded from webhook payload.
@@ -978,7 +1069,17 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
 
                 $payment->log_data( 'paypal_webhook_received', array( 'event_id' => $event->id, 'event_type' => $event_type, 'data' => $this->parse_webhook_response( $event ) ) );
 
-                if( $payment->status != 'completed' ){
+                $capture_started    = (int) pms_get_payment_meta( $payment->id, 'pms_paypal_checkout_capture_started', true );
+                $checkout_unapplied = !empty( $capture_started ) && !pms_get_payment_meta( $payment->id, 'pms_paypal_checkout_applied', true );
+
+                // The checkout may still be on its way to its own write, which does more than this webhook can. PayPal sends the event again.
+                if( $checkout_unapplied && time() - $capture_started < 10 * MINUTE_IN_SECONDS ){
+                    status_header( 503 );
+                    exit;
+                }
+
+                // A checkout that died between its capture and its subscription write is applied here
+                if( $payment->status != 'completed' || $checkout_unapplied ){
 
                     $checkout_data = pms_get_payment_meta( $payment->id, 'pms_checkout_data', true );
 
@@ -990,7 +1091,8 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
                         die();
                     }
 
-                    $payment->update( array( 'status' => 'completed', 'transaction_id' => $resource->id ) );
+                    if( $payment->status != 'completed' )
+                        $payment->update( array( 'status' => 'completed', 'transaction_id' => $resource->id ) );
 
                     // If initial payment was not completed, we update the subscription as well
                     if( !empty( $payment->member_subscription_id ) ){
@@ -1121,13 +1223,18 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
 
                 pms_delete_member_subscription_meta( $subscription->id, '_paypal_vault_id' );
 
-                if( in_array( $subscription->status, array( 'expired', 'canceled', 'abandoned' ), true ) )
+                if( in_array( $subscription->status, array( 'expired', 'canceled', 'abandoned', 'pending' ), true ) )
                     die();
 
                 pms_add_member_subscription_log( $subscription->id, 'paypal_webhook_payment_token_deleted' );
 
-                $subscription->update( [ 'status' => 'canceled', 'billing_duration' => 0, 'billing_duration_unit' => '', 'billing_next_payment' => '' ] );
-                
+                $subscription_data = [ 'status' => 'canceled', 'billing_duration' => 0, 'billing_duration_unit' => '', 'billing_next_payment' => '' ];
+
+                if( !empty( $subscription->billing_next_payment ) )
+                    $subscription_data['expiration_date'] = $subscription->billing_next_payment;
+
+                $subscription->update( $subscription_data );
+
                 break;
             case 'VAULT.PAYMENT-TOKEN.CREATED':
 
@@ -1358,7 +1465,7 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
 
         $redirect_url = add_query_arg( array(
             'pmsscscd'  => base64_encode('update_payment_method'),
-            'pmsscsmsg' => base64_encode( __( 'Payment method updated successfully.', 'paid-member-subscriptions' ) ),
+            'pmsscsmsg' => pms_store_redirect_message( __( 'Payment method updated successfully.', 'paid-member-subscriptions' ) ),
         ), $redirect_url );
 
         if( wp_doing_ajax() ){
@@ -1761,10 +1868,12 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
      * @param PMS_Subscription_Plan $subscription_plan
      * @param PMS_Payment $payment The payment object
      * @param string $vault_id The PayPal vault ID
+     * @param string $request_id The PayPal-Request-Id to send, when the same order can be requested more than once
+     * @param bool $no_answer Set to true when the request failed in a way that does not tell if PayPal processed it
      *
      * @return string|bool The order ID on success, false on failure
      */
-    private function create_order( $subscription_plan, $payment = null, $vault_id = '' ) {
+    private function create_order( $subscription_plan, $payment = null, $vault_id = '', $request_id = '', &$no_answer = false ) {
 
         if( empty( $subscription_plan ) || empty( $subscription_plan->id ) )
             return false;
@@ -1858,6 +1967,7 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
                             'store_in_vault'                 => 'ON_SUCCESS',
                             'usage_type'                     => 'MERCHANT',
                             'customer_type'                  => 'CONSUMER',
+                            'usage_pattern'                  => $this->get_usage_pattern( PMS_Form_Handler::checkout_is_recurring(), $subscription_plan->has_installments() ),
                         )
                     ),
                     'experience_context' => array(
@@ -1874,10 +1984,23 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
             $order_data['items'] = $items;
         }
 
+        if( $this->is_gift_checkout() )
+            unset( $order_data['payment_source']['paypal']['attributes'] );
+
         if( !empty( $vault_id ) ) {
             $order_data['payment_source']['paypal'] = array(
                 'vault_id' => $vault_id
             );
+
+            // A checkout can charge an account it saved with a setup token while the buyer is present.
+            // Only a scheduled payment is charged by the merchant alone.
+            if( $this->form_location == 'psp' ) {
+                $order_data['payment_source']['paypal']['stored_credential'] = array(
+                    'payment_initiator' => 'MERCHANT',
+                    'usage'             => 'SUBSEQUENT',
+                    'usage_pattern'     => $this->get_usage_pattern( true, !empty( $subscription ) && $subscription->has_installments() ),
+                );
+            }
 
             if( !empty( $payment ) && !empty( $payment->id ) ) {
                 $order_data['purchase_units'][0]['custom_id'] = $payment->id;
@@ -1899,9 +2022,14 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
          */
         $order_data = apply_filters( 'pms_ppcp_create_order_data', $order_data, $subscription_plan, $payment, $vault_id );
 
+        $headers = $this->get_request_headers();
+
+        if( !empty( $request_id ) && !empty( $headers ) )
+            $headers['PayPal-Request-Id'] = $request_id;
+
         $args = array(
             'method'  => 'POST',
-            'headers' => $this->get_request_headers(),
+            'headers' => $headers,
             'body'    => json_encode( $order_data ),
             'timeout' => 10,
         );
@@ -1912,6 +2040,8 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
             if( !empty( $payment ) ){
                 $payment->log_data( 'paypal_order_creation_failed', array( 'data' => $response->get_error_message() ) );
             }
+
+            $no_answer = true;
 
             return false;
         }
@@ -1928,6 +2058,8 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
 
             error_log( 'PMS PayPal Error: Order creation failed. Message: ' . $error_response['error_message'] );
 
+            $no_answer = $status_code >= 500;
+
             return false;
 
         } else {
@@ -1935,8 +2067,11 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
             $body = wp_remote_retrieve_body( $response );
             $data = json_decode( $body, true );
 
-            if( empty( $data['id'] ) )
+            if( empty( $data['id'] ) ){
+                $no_answer = true;
+
                 return false;
+            }
     
             if( !empty( $vault_id ) )
                 return $data;
@@ -1950,12 +2085,33 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
     }
 
     /**
+     * Tells PayPal how PMS will charge a saved PayPal account, as the usage_pattern of the vault or stored credential
+     *
+     * - scheduled renewals are RECURRING_PREPAID rather than SUBSCRIPTION_PREPAID, because their amount can change
+     *   (discount codes for a number of cycles, tax, a plan price edit)
+     *
+     * @param bool $is_recurring     Whether PMS charges the account on the billing schedule
+     * @param bool $has_installments Whether that schedule ends after a set number of payments
+     *
+     * @return string
+     */
+    private function get_usage_pattern( $is_recurring, $has_installments = false ) {
+
+        if( !$is_recurring )
+            return 'UNSCHEDULED_PREPAID';
+
+        return $has_installments ? 'INSTALLMENT_PREPAID' : 'RECURRING_PREPAID';
+
+    }
+
+    /**
      * Create a PayPal setup token
      * 
      * @param PMS_Subscription_Plan $subscription_plan
+     * @param PMS_Member_Subscription|null $member_subscription The subscription whose payment method is updated, outside a checkout
      * @return array|bool Setup token data on success, false on failure
      */
-    public function create_setup_token( $subscription_plan = 0 ){
+    public function create_setup_token( $subscription_plan = 0, $member_subscription = null ){
 
         $request_url = $this->endpoint . '/v3/vault/setup-tokens';
 
@@ -1963,6 +2119,13 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
 
         if( !empty( $subscription_plan ) && !empty( $subscription_plan->name ) )
             $description = sprintf( __( 'Future payment authorization for: %s', 'paid-member-subscriptions' ), $subscription_plan->name );
+
+        // Without a checkout the token comes from the Update Payment Method form, which only auto-renewing subscriptions get
+        $is_recurring     = empty( $_POST['subscription_plans'] ) ? true : PMS_Form_Handler::checkout_is_recurring();
+        if( !empty( $member_subscription ) && !empty( $member_subscription->id ) )
+            $has_installments = $member_subscription->has_installments();
+        else
+            $has_installments = !empty( $subscription_plan ) && !empty( $subscription_plan->id ) && $subscription_plan->has_installments();
 
         // Prepare the setup token data
         $setup_data = array(
@@ -1972,6 +2135,7 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
                     'permit_multiple_payment_tokens' => false,
                     'usage_type'                     => 'MERCHANT',
                     'customer_type'                  => 'CONSUMER',
+                    'usage_pattern'                  => $this->get_usage_pattern( $is_recurring, $has_installments ),
                     'experience_context'             => array(
                         'shipping_preference' => 'NO_SHIPPING',
                         'return_url'          => $this->get_return_url(),
@@ -1980,6 +2144,18 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
                 )
             )
         );
+
+        /**
+         * Filters the PayPal Connect create-setup-token request body before it is sent to PayPal
+         *
+         * - fires when a checkout saves the PayPal account without charging it, and on the Update Payment Method form
+         *
+         * @param array                        $setup_data
+         * @param PMS_Subscription_Plan|null   $subscription_plan
+         * @param PMS_Member_Subscription|null $member_subscription
+         *
+         */
+        $setup_data = apply_filters( 'pms_ppcp_create_setup_token_data', $setup_data, $subscription_plan, $member_subscription );
 
         $args = array(
             'method'  => 'POST',
@@ -2689,6 +2865,19 @@ Class PMS_Payment_Gateway_PayPal_Connect extends PMS_Payment_Gateway {
 
     }
 
+
+    /**
+     * A gift subscription goes to the recipient, so its checkout must not store the buyer's PayPal account
+     *
+     * $this->form_location is not reliable here, set_data() clears it when the gateway is fetched without checkout data
+     *
+     * @return bool
+     */
+    private function is_gift_checkout(){
+
+        return PMS_Form_Handler::get_request_form_location() == 'gift_subscription';
+
+    }
 
     /**
      * Get the captured payment from a PayPal order

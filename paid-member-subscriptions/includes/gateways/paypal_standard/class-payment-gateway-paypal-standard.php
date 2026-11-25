@@ -26,7 +26,8 @@ Class PMS_Payment_Gateway_PayPal_Standard extends PMS_Payment_Gateway {
      */
     public function init() {
 
-        $this->supports = apply_filters( 'pms_payment_gateway_paypal_standard_supports', array( 'gateway_scheduled_payments', 'refunds' ) );
+        // Add-ons read web_accept_pre_subscription_update to know that the IPN runs the pms_paypal_web_accept_pre_subscription_update filter
+        $this->supports = apply_filters( 'pms_payment_gateway_paypal_standard_supports', array( 'gateway_scheduled_payments', 'refunds', 'web_accept_pre_subscription_update' ) );
 
     }
 
@@ -145,6 +146,8 @@ Class PMS_Payment_Gateway_PayPal_Standard extends PMS_Payment_Gateway {
 
         }
 
+        $receiver_matches = true;
+
         // Verify that the payment is associated with this website's PayPal Account
         if( apply_filters( 'pms_paypal_standard_verify_paypal_email', true ) ){
             $paypal_email = strtolower( pms_get_paypal_email() );
@@ -152,8 +155,22 @@ Class PMS_Payment_Gateway_PayPal_Standard extends PMS_Payment_Gateway {
             $receiver_email = isset( $_POST['receiver_email'] ) ? strtolower( sanitize_text_field( $_POST['receiver_email'] ) ) : '';
     
             if( trim( $paypal_email ) !== trim( $receiver_email ) ) {
-                $verified = false;
+                $verified         = false;
+                $receiver_matches = false;
             }
+        }
+
+        // PayPal resends an IPN only when it gets an error answer
+        if( $receiver_matches && ! empty( $ipn_verifier->request_error ) ) {
+
+            $payment = pms_get_payment( isset( $_POST['custom'] ) ? absint( $_POST['custom'] ) : 0 );
+
+            if( ! empty( $payment->id ) && $payment->payment_gateway === 'paypal_standard' )
+                $payment->log_data( 'paypal_ipn_verification_failed', array( 'error' => $ipn_verifier->request_error, 'transaction_id' => isset( $_POST['txn_id'] ) ? sanitize_text_field( $_POST['txn_id'] ) : '' ) );
+
+            status_header( 503 );
+            exit;
+
         }
 
         if( $verified ) {
@@ -165,6 +182,10 @@ Class PMS_Payment_Gateway_PayPal_Standard extends PMS_Payment_Gateway {
 
             // Get the payment
             $payment = pms_get_payment( $payment_id );
+
+            // Anyone can send a PayPal payment with any `custom` value, so it can name another gateway's payment or none
+            if( ! pms_payment_belongs_to_gateway( $payment, 'paypal_standard' ) )
+                return;
 
             // Get user id from the payment
             $user_id = $payment->user_id;
@@ -215,101 +236,106 @@ Class PMS_Payment_Gateway_PayPal_Standard extends PMS_Payment_Gateway {
                     // Complete payment
                     $payment->update( array( 'status' => $payment_data['status'], 'transaction_id' => $payment_data['transaction_id'] ) );
 
-                    // Get member subscription
-                    $member_subscriptions = pms_get_member_subscriptions( array( 'user_id' => $payment_data['user_id'], 'subscription_plan_id' => absint( $payment->subscription_id ), 'number' => 1 ) );
+                    // An add-on that applies the payment itself returns true, and then the buyer's subscriptions stay as they are
+                    if( ! apply_filters( 'pms_paypal_web_accept_pre_subscription_update', false, $payment, $payment_data, $post_data ) ) {
 
-                    foreach( $member_subscriptions as $member_subscription ) {
+                        // Get member subscription
+                        $member_subscriptions = pms_get_member_subscriptions( array( 'user_id' => $payment_data['user_id'], 'subscription_plan_id' => absint( $payment->subscription_id ), 'number' => 1 ) );
 
-                        $subscription_plan = pms_get_subscription_plan( $member_subscription->subscription_plan_id );
+                        foreach( $member_subscriptions as $member_subscription ) {
 
-                        // If subscription is pending it is a new one
-                        if( $member_subscription->status == 'pending' ) {
+                            $subscription_plan = pms_get_subscription_plan( $member_subscription->subscription_plan_id );
 
-                            $member_subscription_expiration_date = $subscription_plan->get_expiration_date();
+                            // If subscription is pending it is a new one
+                            if( $member_subscription->status == 'pending' ) {
 
-                            pms_add_member_subscription_log( $member_subscription->id, 'subscription_activated', array( 'until' => $member_subscription_expiration_date ) );
-
-                        // This is an old subscription
-                        } else {
-
-                            if( strtotime( $member_subscription->expiration_date ) < time() || ( !$subscription_plan->is_fixed_period_membership() && $subscription_plan->duration === 0 ) || ( $subscription_plan->is_fixed_period_membership() && !$subscription_plan->fixed_period_renewal_allowed() ) )
                                 $member_subscription_expiration_date = $subscription_plan->get_expiration_date();
-                            else
-                                $member_subscription_expiration_date = pms_get_renew_subscription_expiration_date( $member_subscription, $subscription_plan );
 
-                            pms_add_member_subscription_log( $member_subscription->id, 'subscription_renewed_manually', array( 'until' => $member_subscription_expiration_date ) );
+                                pms_add_member_subscription_log( $member_subscription->id, 'subscription_activated', array( 'until' => $member_subscription_expiration_date ) );
+
+                            // This is an old subscription
+                            } else {
+
+                                if( strtotime( $member_subscription->expiration_date ) < time() || ( !$subscription_plan->is_fixed_period_membership() && $subscription_plan->duration === 0 ) || ( $subscription_plan->is_fixed_period_membership() && !$subscription_plan->fixed_period_renewal_allowed() ) )
+                                    $member_subscription_expiration_date = $subscription_plan->get_expiration_date();
+                                else
+                                    $member_subscription_expiration_date = pms_get_renew_subscription_expiration_date( $member_subscription, $subscription_plan );
+
+                                pms_add_member_subscription_log( $member_subscription->id, 'subscription_renewed_manually', array( 'until' => $member_subscription_expiration_date ) );
+
+                            }
+
+                            // Update subscription
+                            $member_subscription->update( array(
+                                'expiration_date'    => $member_subscription_expiration_date,
+                                'status'             => 'active',
+                                'payment_gateway'    => 'paypal_standard',
+                                'payment_profile_id' => '',
+                                // reset custom schedule
+                                'billing_amount'        => '',
+                                'billing_duration'      => '',
+                                'billing_duration_unit' => '',
+                                'billing_next_payment'  => ''
+                            ) );
+
+                            // Can be a renewal payment or a new payment
+                            do_action( 'pms_paypal_web_accept_after_subscription_activation', $member_subscription, $payment_data, $post_data );
+
+                            pms_delete_member_subscription_meta( $member_subscription->id, 'pms_retry_payment' );
 
                         }
 
-                        // Update subscription
-                        $member_subscription->update( array(
-                            'expiration_date'    => $member_subscription_expiration_date,
-                            'status'             => 'active',
-                            'payment_gateway'    => 'paypal_standard',
-                            'payment_profile_id' => '',
-                            // reset custom schedule
-                            'billing_amount'        => '',
-                            'billing_duration'      => '',
-                            'billing_duration_unit' => '',
-                            'billing_next_payment'  => ''
-                        ) );
+                        /*
+                         * Change Subscription, upgrade, downgrade flow
+                         *
+                         * To grab the relevant subscription, we use the $member_subscription_id property from the payment
+                         */
 
-                        // Can be a renewal payment or a new payment
-                        do_action( 'pms_paypal_web_accept_after_subscription_activation', $member_subscription, $payment_data, $post_data );
+                         $current_subscription = pms_get_member_subscription( $payment->member_subscription_id );
 
-                        pms_delete_member_subscription_meta( $member_subscription->id, 'pms_retry_payment' );
+                         if( !empty( $current_subscription ) && $current_subscription->subscription_plan_id != $payment_data['subscription_id'] ) {
+
+                             $old_plan_id = $current_subscription->subscription_plan_id;
+
+                             do_action( 'pms_paypal_web_accept_before_upgrade_subscription', $current_subscription->subscription_plan_id, $payment_data, $post_data );
+
+                             $new_subscription_plan = pms_get_subscription_plan( $payment_data['subscription_id'] );
+
+                             $subscription_data = array(
+                                 'user_id'              => $payment_data['user_id'],
+                                 'subscription_plan_id' => $new_subscription_plan->id,
+                                 'start_date'           => date( 'Y-m-d H:i:s' ),
+                                 'expiration_date'      => $new_subscription_plan->get_expiration_date(),
+                                 'status'               => 'active',
+                                 'payment_gateway'      => 'paypal_standard',
+                                 'payment_profile_id'   => '',
+                                 // reset custom schedule
+                                 'billing_amount'        => '',
+                                 'billing_duration'      => '',
+                                 'billing_duration_unit' => '',
+                                 'billing_next_payment'  => ''
+                             );
+
+                             $current_subscription->update( $subscription_data );
+
+                             $context = pms_get_change_subscription_plan_context( $old_plan_id, $subscription_data['subscription_plan_id'] );
+
+                             pms_add_member_subscription_log( $current_subscription->id, 'subscription_'. $context .'_success', array( 'old_plan' => $old_plan_id, 'new_plan' => $new_subscription_plan->id ) );
+
+                             do_action( 'pms_paypal_web_accept_after_upgrade_subscription', $new_subscription_plan->id, $payment_data, $post_data );
+
+                             pms_delete_member_subscription_meta( $current_subscription->id, 'pms_retry_payment' );
+
+                         }
 
                     }
-
-                    /*
-                     * Change Subscription, upgrade, downgrade flow
-                     *
-                     * To grab the relevant subscription, we use the $member_subscription_id property from the payment
-                     */
-
-                     $current_subscription = pms_get_member_subscription( $payment->member_subscription_id );
-
-                     if( !empty( $current_subscription ) && $current_subscription->subscription_plan_id != $payment_data['subscription_id'] ) {
-
-                         $old_plan_id = $current_subscription->subscription_plan_id;
-
-                         do_action( 'pms_paypal_web_accept_before_upgrade_subscription', $current_subscription->subscription_plan_id, $payment_data, $post_data );
-
-                         $new_subscription_plan = pms_get_subscription_plan( $payment_data['subscription_id'] );
-
-                         $subscription_data = array(
-                             'user_id'              => $payment_data['user_id'],
-                             'subscription_plan_id' => $new_subscription_plan->id,
-                             'start_date'           => date( 'Y-m-d H:i:s' ),
-                             'expiration_date'      => $new_subscription_plan->get_expiration_date(),
-                             'status'               => 'active',
-                             'payment_gateway'      => 'paypal_standard',
-                             'payment_profile_id'   => '',
-                             // reset custom schedule
-                             'billing_amount'        => '',
-                             'billing_duration'      => '',
-                             'billing_duration_unit' => '',
-                             'billing_next_payment'  => ''
-                         );
-
-                         $current_subscription->update( $subscription_data );
-
-                         $context = pms_get_change_subscription_plan_context( $old_plan_id, $subscription_data['subscription_plan_id'] );
-
-                         pms_add_member_subscription_log( $current_subscription->id, 'subscription_'. $context .'_success', array( 'old_plan' => $old_plan_id, 'new_plan' => $new_subscription_plan->id ) );
-
-                         do_action( 'pms_paypal_web_accept_after_upgrade_subscription', $new_subscription_plan->id, $payment_data, $post_data );
-
-                         pms_delete_member_subscription_meta( $current_subscription->id, 'pms_retry_payment' );
-
-                     }
 
                 } elseif( $payment_data['status'] == 'pending' ) {
 
                     pms_paypal_ipn_record_pending_payment( $payment, $payment_data, $post_data );
 
                 // If payment status is not complete, something happened, so log it in the payment
-                } else {
+                } elseif( pms_paypal_ipn_can_fail_payment( $payment, $payment_data ) ) {
 
                     $payment->log_data( 'payment_failed', array( 'data' => $post_data, 'desc' => 'ipn response') );
 

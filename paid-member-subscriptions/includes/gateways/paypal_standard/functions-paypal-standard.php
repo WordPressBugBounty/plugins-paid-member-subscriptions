@@ -557,9 +557,60 @@ function pms_paypal_ipn_record_pending_payment( $payment, $payment_data, $post_d
 
     $payment->log_data( 'paypal_ipn_pending', array( 'data' => $post_data, 'desc' => 'paypal IPN' ) );
 
-    if ( pms_paypal_ipn_can_complete_pending_payment( $payment, $payment_data, $post_data ) ) {
+    // A stored transaction exempts the payment from pms_cron_process_pending_payments()
+    if ( pms_paypal_ipn_can_complete_pending_payment( $payment, $payment_data, $post_data ) && ! pms_paypal_ipn_transaction_ended( $payment, $payment_data['transaction_id'] ) ) {
         $payment->update( array( 'transaction_id' => $payment_data['transaction_id'] ) );
     }
+}
+
+/**
+ * PayPal can resend a Pending IPN after the Failed, Denied, Expired or Voided IPN for the same transaction, which
+ * pms_paypal_ipn_can_fail_payment() ignored and logged because no transaction was stored on the payment yet.
+ */
+function pms_paypal_ipn_transaction_ended( $payment, $transaction_id ) {
+    if ( $transaction_id === '' || ! is_array( $payment->logs ) ) {
+        return false;
+    }
+
+    foreach ( $payment->logs as $log ) {
+        $ignored = isset( $log['data']['data'] ) ? $log['data']['data'] : array();
+
+        if ( isset( $log['type'], $ignored['reason'], $ignored['transaction_id'], $ignored['ipn_status'] ) && $log['type'] === 'paypal_ipn_payment_mismatch' && $ignored['reason'] === 'transaction_id_mismatch' && $ignored['transaction_id'] === $transaction_id && in_array( $ignored['ipn_status'], array( 'failed', 'denied', 'expired', 'voided' ), true ) ) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
+ * Anyone can send a PayPal payment whose `custom` names another member's payment. PayPal reports an eCheck, a payment under
+ * review or an authorization as Pending before it is Failed, Denied, Expired or Voided, and pms_paypal_ipn_record_pending_payment()
+ * records that transaction on the payment.
+ */
+function pms_paypal_ipn_can_fail_payment( $payment, $payment_data ) {
+    if ( empty( $payment->id ) ) {
+        return false;
+    }
+
+    $transaction_id = isset( $payment_data['transaction_id'] ) ? $payment_data['transaction_id'] : '';
+
+    if ( $transaction_id !== '' && (string) $payment->transaction_id === $transaction_id ) {
+        return true;
+    }
+
+    pms_paypal_log_ipn_mismatch(
+        $payment,
+        array(
+            'reason'                 => 'transaction_id_mismatch',
+            'transaction_id'         => $transaction_id,
+            'payment_transaction_id' => (string) $payment->transaction_id,
+            'ipn_status'             => isset( $payment_data['status'] ) ? $payment_data['status'] : '',
+        ),
+        'PayPal IPN rejected: transaction ID does not match the payment'
+    );
+
+    return false;
 }
 
 /**
@@ -615,6 +666,10 @@ function pms_paypal_payment_logs_system_error_messages( $message, $log ) {
                 /* translators: %s: pending reason sent by PayPal, for example echeck */
                 $message .= ' ' . sprintf( __( 'Reason: <strong>%s</strong>', 'paid-member-subscriptions' ), esc_html( $log['data']['data']['pending_reason'] ) );
             }
+            break;
+        case 'paypal_ipn_verification_failed':
+            /* translators: %s: why the request to PayPal failed, for example a timeout */
+            $message = sprintf( __( 'An Instant Payment Notification (IPN) could not be verified because PayPal did not answer (%s). PayPal was asked to send it again.', 'paid-member-subscriptions' ), esc_html( isset( $log['data']['error'] ) ? $log['data']['error'] : '' ) );
             break;
         case 'paypal_ipn_payment_mismatch':
             $message = __( 'PayPal IPN rejected because it does not match the pending payment.', 'paid-member-subscriptions' );

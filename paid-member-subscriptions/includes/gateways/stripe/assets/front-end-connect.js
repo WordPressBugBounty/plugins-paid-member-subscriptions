@@ -88,17 +88,6 @@ async function pms_stripe_maybe_load_gateway( $ ) {
     if ( pms.pms_mc_addon_active )
         await pms_stripe_validate_sdk_checkout_currency( $( $pms_checked_subscription ) );
 
-    // Declare reCaptcha callback as already executed
-    if( typeof pms_initialize_recaptcha_v3 == 'function' ){
-        window.pmsRecaptchaCallbackExecuted = true
-        
-        jQuery('.pms-form').off('submit', pms_initialize_recaptcha_v3 );
-    }
-
-    if( typeof wppbInitializeRecaptchaV3 == 'function' ){
-        window.wppbRecaptchaCallbackExecuted = true
-    }
-
     // Update Stripe Payment Intent on subscription plan change
     $(document).on('click', subscription_plan_selector, async function ( event ) {
 
@@ -273,6 +262,18 @@ async function pms_stripe_maybe_load_gateway( $ ) {
      */
     function pms_stripe_get_recurring_billing_for_checkout() {
 
+        let billing = pms_stripe_combine_recurring_billing()
+
+        // Without a free period the renewal is the only amount on the Apple Pay sheet, which reads as being charged that amount today
+        if( billing !== null && billing.start_date && $.pms_checkout_is_setup_intents() )
+            billing.free_until = billing.start_date
+
+        return billing
+
+    }
+
+    function pms_stripe_combine_recurring_billing() {
+
         let items = []
 
         let primary = pms_stripe_get_recurring_billing_for_input( pms_stripe_get_selected_subscription() )
@@ -402,15 +403,21 @@ async function pms_stripe_maybe_load_gateway( $ ) {
         if( recurring_billing.end_date )
             regular_billing.recurringPaymentEndDate = recurring_billing.end_date
 
-        return {
-            applePay: {
-                recurringPaymentRequest: {
-                    paymentDescription: pms.apple_pay.payment_description,
-                    managementURL     : pms.apple_pay.management_url,
-                    regularBilling    : regular_billing,
-                }
+        let recurring_payment_request = {
+            paymentDescription: pms.apple_pay.payment_description,
+            managementURL     : pms.apple_pay.management_url,
+            regularBilling    : regular_billing,
+        }
+
+        if( recurring_billing.free_until ){
+            recurring_payment_request.trialBilling = {
+                amount                 : 0,
+                label                  : pms.apple_pay.free_period_label,
+                recurringPaymentEndDate: recurring_billing.free_until,
             }
         }
+
+        return { applePay: { recurringPaymentRequest: recurring_payment_request } }
 
     }
 
@@ -536,10 +543,47 @@ async function pms_stripe_maybe_load_gateway( $ ) {
     // Profile Builder submit buttons
     payment_buttons += '.wppb-register-user input[name=register]';
 
-    // WPPB Recaptcha
-    $(document).on( 'wppb_invisible_recaptcha_success', stripeConnectPaymentGatewayHandler )
+    // Elementor popups run this setup again, so drop the previous run's submit handlers instead of stacking them
+    $(document).off( '.pmsStripeConnect' )
 
-    $(document).on('submit', '.pms-form', async function (e) {
+    // WPPB Recaptcha
+    $(document).on( 'wppb_invisible_recaptcha_success.pmsStripeConnect', stripeConnectPaymentGatewayHandler )
+
+    // PB 4.0.5 checks the gateway page-wide, so a form next to one paying with Stripe gets its token but is never submitted
+    $(document).on( 'wppb_v3_recaptcha_success.pmsStripeConnect wppb_invisible_recaptcha_success.pmsStripeConnect', function( e, button ){
+
+        var $form = $( button ).closest( 'form' )
+
+        if( $form.length == 0 || $form.is( '.wppb-2fa-form' ) )
+            return
+
+        // PB Pro loads its AJAX script with any AJAX form on the page, and that script submits every form on the invisible event but only PB forms on the v3 event
+        if( $( '.wppb-ajax-form' ).length > 0 && ( e.type == 'wppb_invisible_recaptcha_success' || !$form.is( '#commentform' ) ) )
+            return
+
+        if( [ 'stripe_connect', 'stripe_intents', 'stripe', 'paypal_connect', 'authorize_net' ].includes( pms_stripe_get_form_gateway( $form ) ) )
+            return
+
+        HTMLFormElement.prototype.submit.call( $form[0] )
+
+    })
+
+    // The capture phase runs before the form's own submit handlers
+    document.addEventListener( 'submit', function( e ){
+
+        if( !pms_stripe_owns_recaptcha( e.target ) )
+            return
+
+        $( e.target ).data( 'pmsStripeOwnsRecaptcha', true )
+
+        $( e.target ).off( 'submit.wppbRecaptchaV3' )
+
+        if( typeof pms_initialize_recaptcha_v3 == 'function' )
+            e.target.removeEventListener( 'submit', pms_initialize_recaptcha_v3 )
+
+    }, true )
+
+    $(document).on('submit.pmsStripeConnect', '.pms-form', async function (e) {
 
         if( e.target && ( jQuery( e.target ).attr('id') == 'pms_recover_password_form' || jQuery( e.target ).attr('id') == 'pms_new_password_form' || jQuery( e.target ).attr('id') == 'pms_login' ) )
             return
@@ -565,7 +609,7 @@ async function pms_stripe_maybe_load_gateway( $ ) {
 
     })
 
-    $(document).on('submit', '.wppb-register-user', function (e) {
+    $(document).on('submit.pmsStripeConnect', '.wppb-register-user', function (e) {
 
         if ( ! ( $( '.wppb-recaptcha .wppb-recaptcha-element', $(e.currentTarget) ).hasClass( 'wppb-invisible-recaptcha' ) ) ) {
 
@@ -578,16 +622,6 @@ async function pms_stripe_maybe_load_gateway( $ ) {
     })
 
     async function stripeConnectPaymentGatewayHandler( e, target_button = false ){
-
-        if( $('input[type=hidden][name=pay_gate]').val() != 'stripe_connect' && $('input[type=radio][name=pay_gate]:checked').val() != 'stripe_connect' )
-            return
-
-        if( $('input[type=hidden][name=pay_gate]').is(':disabled') || $('input[type=radio][name=pay_gate]:checked').is(':disabled') )
-            return
-
-        e.preventDefault()
-
-        $.pms_form_remove_errors()
 
         var current_button = $(this)
 
@@ -603,6 +637,23 @@ async function pms_stripe_maybe_load_gateway( $ ) {
                 current_button = $( target_button )
 
         }
+
+        var $form   = current_button.closest( 'form' )
+        var gateway = pms_stripe_get_form_gateway( $form )
+
+        if( gateway != 'stripe_connect' ){
+
+            // the Authorize.Net add-on fetches the token in its own submit handler
+            if( e.type == 'submit' && gateway != 'authorize_net' && pms_stripe_owns_recaptcha( $form ) )
+                return pms_stripe_maybe_validate_recaptcha( current_button, e )
+
+            return
+
+        }
+
+        e.preventDefault()
+
+        $.pms_form_remove_errors()
 
         // Disable the button
         current_button.attr( 'disabled', true )
@@ -843,7 +894,13 @@ async function pms_stripe_maybe_load_gateway( $ ) {
 
             update_elements_setup_intent = stripe.elements({ clientSecret: $client_secret_setup_intent, appearance: stripe_appearance })
 
-            $update_element = update_elements_setup_intent.create( "payment", pms_stripe_get_apple_pay_options( pms_stripe_get_recurring_billing_for_update_payment_method() ) )
+            let element_options = pms_stripe_get_apple_pay_options( pms_stripe_get_recurring_billing_for_update_payment_method() )
+
+            // confirmSetup sends the PMS billing address, but an address collected by the Payment Element would replace it
+            if( $( '.pms-billing-details [name="pms_billing_country"]' ).val() )
+                element_options.fields = { billingDetails: { address: 'never' } }
+
+            $update_element = update_elements_setup_intent.create( "payment", element_options )
             $update_element.mount("#pms-stripe-payment-elements")
 
             // Show credit card form error messages to the user as they happpen
@@ -1010,16 +1067,10 @@ async function pms_stripe_maybe_load_gateway( $ ) {
 
         var data = {}
 
-        var email = $( '.pms-form input[name="user_email"], .wppb-user-forms input[name="email"]' ).val()
+        var email = $( '.pms-form input[name="user_email"], .wppb-user-forms input[name="email"]' ).val() || pms.pms_customer_email || $( '.pms-form input[name="pms_billing_email"]' ).val()
 
-        if( typeof email == 'undefined' || email == '' )
-            data.email = $( '.pms-form input[name="pms_billing_email"]' ).val()
-
-        if( typeof email != 'undefined' && email != '' )
+        if( email )
             data.email = email.replace(/\s+/g, '') // remove any whitespace that might be present in the email
-
-        if( !data.email && pms.pms_customer_email )
-            data.email = pms.pms_customer_email
 
         var name = ''
 
@@ -1102,6 +1153,27 @@ async function pms_stripe_maybe_load_gateway( $ ) {
 
         $.pms_add_general_error( pms.checkout_unexpected_error, $form )
         $.pms_form_scrollTo( $form, current_button )
+
+    }
+
+    function pms_stripe_get_form_gateway( $form ){
+
+        var $gateway = $( 'input[type=hidden][name=pay_gate], input[type=radio][name=pay_gate]:checked', $form )
+
+        if( $gateway.length == 0 || $gateway.is( ':disabled' ) )
+            return ''
+
+        return $gateway.val()
+
+    }
+
+    // PB and PMS bind reCAPTCHA v3 submit handlers on window load that stop propagation and would keep the Stripe checkout from running, so on forms that can pay with Stripe this script takes them off and fetches the token itself, for every gateway
+    // - the handlers stay off once taken, so the form stays owned after a 100% discount or a free plan removes its gateway inputs, otherwise it would post the token from an earlier attempt
+    function pms_stripe_owns_recaptcha( form ){
+
+        var $form = $( form )
+
+        return $form.is( '.pms-form, .wppb-register-user' ) && ( $form.data( 'pmsStripeOwnsRecaptcha' ) === true || $( 'input[name=pay_gate][value=stripe_connect]', form ).length > 0 )
 
     }
 

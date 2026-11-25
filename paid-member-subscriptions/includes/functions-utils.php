@@ -380,6 +380,29 @@ function pms_get_serial_number_status() {
 }
 
 /**
+ * Retrieves the license details saved by the last license check.
+ *
+ * On multisite the updater saves them network-wide, so read them from the same place.
+ *
+ * @return object|array|false
+ */
+function pms_get_license_details() {
+
+    if( is_multisite() ){
+        $license_details = get_site_option( 'pms_license_details', false );
+
+        // fallback to regular option if this is empty
+        if( empty( $license_details ) )
+            $license_details = get_option( 'pms_license_details', false );
+
+    } else
+        $license_details = get_option( 'pms_license_details', false );
+
+    return $license_details;
+
+}
+
+/**
  * Retrives the current Paid Member Subscriptions version
  *
  * @since 1.7.8

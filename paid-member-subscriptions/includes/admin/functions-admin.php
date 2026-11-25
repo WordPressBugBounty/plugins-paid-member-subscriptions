@@ -385,7 +385,7 @@ function pms_add_register_version_form() {
         $license        = substr_replace( $license, '***************', 7, $license_length - 14 );
     }
 
-    $license_details = get_option( 'pms_license_details', false );
+    $license_details = pms_get_license_details();
     ?>
 
     <div class="cozmoslabs-form-subsection-wrapper" id="cozmoslabs-subsection-register-version">

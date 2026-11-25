@@ -535,14 +535,17 @@ function pms_in_ppsrp_ipn_listener( $payment_data, $post_data ) {
 
         if( empty( $amount ) ) {
 
-            if ( pms_paypal_normalize_amount( $payment->amount ) !== pms_paypal_normalize_amount( 0 ) )
+            if ( pms_paypal_normalize_amount( $payment->amount ) !== pms_paypal_normalize_amount( 0 ) || absint( $payment_data['subscription_id'] ) !== absint( $payment->subscription_id ) )
+                return;
+
+            // The signup for this trial was already processed, so this one is a duplicate or a replay
+            if ( $payment->status == 'completed' )
                 return;
 
             /*
              * Handle payment related information
              */
-            if ( $payment->status != 'completed' )
-                $payment->update( array('status' => 'completed', 'transaction_id' => '-', 'date' => date( 'Y-m-d H:i:s', strtotime( $post_data['subscr_date'] ) ) ) );
+            $payment->update( array('status' => 'completed', 'transaction_id' => '-', 'date' => date( 'Y-m-d H:i:s', strtotime( $post_data['subscr_date'] ) ) ) );
 
             /*
              * Handle member related information

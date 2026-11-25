@@ -452,12 +452,17 @@ Class PMS_Shortcodes {
             $args['register']     = $register_url;
             $args['lostpassword'] = $lostpassword_url;
 
-            // Get login error
-            $login_error = ( isset( $_GET['login_error'] ) ? wp_kses_post( urldecode( base64_decode( $_GET['login_error'] ) ) ) : '' ); //phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+            // The query value is a token. The error text was stored when the login failed.
+            $login_error = '';
+
+            if ( isset( $_GET['login_error'] ) && is_string( $_GET['login_error'] ) )
+                $login_error = wp_kses_post( pms_get_redirect_message( sanitize_text_field( wp_unslash( $_GET['login_error'] ) ) ) );
 
             if( !empty($login_error) ) {
                 if ( !empty($args['lostpassword']) )  // replace the lost password error link with the "lostpassword_url" value from the shortcode
                     $login_error = str_replace( site_url('/wp-login.php?action=lostpassword'), esc_url( $lostpassword_url ), $login_error );
+
+                $login_error = pms_encode_shortcode_brackets( $login_error );
 
                 $output .= '<p class="pms-login-error">' . $login_error . '</p>';
             }

@@ -99,6 +99,33 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 
     /**
+     * Whether a subscription plan may store this role and grant it to members.
+     *
+     * @param string $role_slug
+     *
+     * @return bool
+     *
+     */
+    function pms_can_grant_subscription_plan_user_role( $role_slug = '' ) {
+
+        if( ! is_string( $role_slug ) || $role_slug === '' )
+            return false;
+
+        global $wp_roles;
+
+        $role_names = pms_get_user_role_names();
+
+        foreach( array_keys( $wp_roles->role_names ) as $existing_slug ) {
+            if( strpos( $existing_slug, 'pms_subscription_plan_' ) === 0 )
+                $role_names[ $existing_slug ] = $wp_roles->role_names[ $existing_slug ];
+        }
+
+        return isset( $role_names[ $role_slug ] );
+
+    }
+
+
+    /**
      * Add a new user role to an existing user
      *
      * @param int    $user_id
@@ -111,6 +138,9 @@ if ( ! defined( 'ABSPATH' ) ) exit;
             return;
 
         if( empty( $user_role ) )
+            return;
+
+        if( ! pms_can_grant_subscription_plan_user_role( $user_role ) )
             return;
 
         global $wp_roles;

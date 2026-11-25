@@ -385,6 +385,10 @@ function pms_in_dc_check_is_full_discount( $code = '', $subscription_plan_id = 0
 
     $checkout_is_recurring = pms_in_dc_subscription_is_recurring( $subscription_plan, $user_checked_auto_renew );
 
+    // Price the checkout in the currency the buyer pays (Multiple Currencies), as the discount response and the charge do, so a fixed code is compared against that amount
+    // - a Pay What You Want price is already in that currency
+    $price = $pwyw_price !== '' ? (float)$pwyw_price : (float) apply_filters( 'pms_calculate_payment_amount', (float)$subscription_plan->price, $subscription_plan, array() );
+
     // If Pay What You Want price is set, modify subscription price
     if ( $pwyw_price !== '' ){
         $subscription_plan->price = (float)$pwyw_price;
@@ -393,13 +397,14 @@ function pms_in_dc_check_is_full_discount( $code = '', $subscription_plan_id = 0
     $form_location = PMS_Form_Handler::get_request_form_location( isset( $_REQUEST['pmstkn'] ) ? 'pmstkn' : 'pmstkn_original' );
     $signup_fee    = 0;
 
-    if( in_array( $form_location, apply_filters( 'pms_checkout_signup_fee_form_locations', array( 'register', 'new_subscription', 'retry_payment', 'register_email_confirmation', 'change_subscription', 'wppb_register' ) ) ) && !empty( $subscription_plan->sign_up_fee ) && pms_payment_gateways_support( pms_get_active_payment_gateways(), 'subscription_sign_up_fee' ) )
-        $signup_fee = (float)$subscription_plan->sign_up_fee;
+    // When the form location is unknown the sign-up fee is counted, so a discount that leaves the fee unpaid is never a full discount
+    if( ( empty( $form_location ) || in_array( $form_location, apply_filters( 'pms_checkout_signup_fee_form_locations', array( 'register', 'new_subscription', 'retry_payment', 'register_email_confirmation', 'change_subscription', 'wppb_register' ) ) ) ) && !empty( $subscription_plan->sign_up_fee ) && pms_payment_gateways_support( pms_get_active_payment_gateways(), 'subscription_sign_up_fee' ) )
+        $signup_fee = (float) apply_filters( 'pms_calculate_signup_fee_amount', (float)$subscription_plan->sign_up_fee, $subscription_plan, array() );
 
     if( $signup_fee > 0 && apply_filters( 'pms_discount_exclude_signup_fee', false, $discount_code ) )
-        $discounted_amount = pms_in_calculate_discounted_amount( (float)$subscription_plan->price, $discount_code ) + $signup_fee;
+        $discounted_amount = pms_in_calculate_discounted_amount( $price, $discount_code ) + $signup_fee;
     else
-        $discounted_amount = pms_in_calculate_discounted_amount( (float)$subscription_plan->price + $signup_fee, $discount_code );
+        $discounted_amount = pms_in_calculate_discounted_amount( $price + $signup_fee, $discount_code );
 
     $is_full_discount = false;
 

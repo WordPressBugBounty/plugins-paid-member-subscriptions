@@ -13,6 +13,11 @@ Class PMS_IPN_Verifier {
 
     public $valid = false;
 
+    /*
+     * Why the last validate() call got neither VERIFIED nor INVALID from PayPal. Empty when PayPal answered.
+     */
+    public $request_error = '';
+
     public $post_data;
 
     private $endpoint;
@@ -61,6 +66,13 @@ Class PMS_IPN_Verifier {
         // Verify if IPN is valid
         if( !is_wp_error( $request ) && wp_remote_retrieve_response_code( $request ) == 200 && !empty( $request['body'] ) && strstr( $request['body'], 'VERIFIED' ) )
             $this->valid = true;
+
+        if( is_wp_error( $request ) )
+            $this->request_error = $request->get_error_message();
+        elseif( wp_remote_retrieve_response_code( $request ) != 200 )
+            $this->request_error = 'HTTP ' . wp_remote_retrieve_response_code( $request );
+        elseif( !$this->valid && strpos( wp_remote_retrieve_body( $request ), 'INVALID' ) === false )
+            $this->request_error = 'unexpected response';
 
         return $this->valid;
 

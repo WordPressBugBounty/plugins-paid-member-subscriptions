@@ -231,6 +231,12 @@ add_filter( 'pms_restriction_message_logged_out', 'pms_restriction_message_wpaut
  */
 function pms_add_restricted_post_preview( $message, $content, $post, $user_ID ) {
 
+    global $pms_restriction_check_only;
+
+    // pms_is_post_restricted() only needs the verdict
+    if( ! empty( $pms_restriction_check_only ) )
+        return $message;
+
     $preview        = '';
     $settings       = get_option( 'pms_content_restriction_settings' );
     $preview_option = ( !empty( $settings['restricted_post_preview']['option'] ) ? $settings['restricted_post_preview']['option'] : '' );
@@ -287,13 +293,65 @@ function pms_add_restricted_post_preview( $message, $content, $post, $user_ID ) 
     $preview = apply_filters( 'pms_restricted_post_preview_content', $preview, $post, $user_ID );
 
     if( function_exists( 'has_blocks' ) && has_blocks( $preview ) )
-        return pms_restrict_saved_blocks_html( parse_blocks( $preview ) ) . $message;
+        return pms_close_restrict_shortcode_in_preview( pms_restrict_saved_blocks_html( parse_blocks( $preview ) ) ) . $message;
 
-    return wpautop( $preview ) . $message;
+    return wpautop( pms_close_restrict_shortcode_in_preview( $preview ) ) . $message;
 
 }
 add_filter( 'pms_restriction_message_non_members', 'pms_add_restricted_post_preview', 30, 4 );
 add_filter( 'pms_restriction_message_logged_out', 'pms_add_restricted_post_preview', 30, 4 );
+
+
+/**
+ * Closes a [pms-restrict] region that opens in the preview and closes after the cut
+ *
+ * WordPress treats an enclosing shortcode without its closing tag as self-closing, so the restricted text
+ * after the opening tag would print in full. One closing tag is enough: the first open region holds the rest of the preview
+ *
+ * @param string $preview
+ *
+ * @return string
+ *
+ */
+function pms_close_restrict_shortcode_in_preview( $preview ) {
+
+    if( strpos( $preview, '[pms-restrict' ) === false )
+        return $preview;
+
+    // do_shortcode() does not pair tags found inside HTML comments or HTML tags, so blank those out and keep the offsets.
+    // The extra space joins the last part when the preview ends inside an unterminated comment, CDATA section or tag (a bare "<" starts one)
+    $parts = array_filter( wp_html_split( $preview . ' ' ), 'strlen' );
+    $text  = '';
+
+    foreach( $parts as $part )
+        $text .= $part[0] === '<' ? str_repeat( ' ', strlen( $part ) ) : $part;
+
+    // A closing tag added inside that unterminated element would be skipped too, so end the element first
+    $last     = end( $parts );
+    $html_end = $last[0] !== '<' ? '' : ( strpos( $last, '<![CDATA[' ) === 0 ? ']]>' : '<!-- -->' );
+
+    preg_match_all( '/' . get_shortcode_regex( array( 'pms-restrict' ) ) . '/', $text, $shortcodes, PREG_SET_ORDER | PREG_OFFSET_CAPTURE );
+
+    foreach( $shortcodes as $shortcode ) {
+
+        $is_escaped     = $shortcode[1][0] === '[' && $shortcode[6][0] === ']';
+        $is_self_closed = $shortcode[4][1] !== -1;
+        $is_closed      = $shortcode[5][1] !== -1;
+
+        if( $is_escaped || $is_self_closed || $is_closed )
+            continue;
+
+        // The Content Restriction Start block wraps its opening tag in a div, which the End block markup closes
+        if( preg_match( '/<div [^>]*wp-block-pms-content-restriction-start[^>]*>$/', substr( $preview, 0, $shortcode[0][1] ) ) )
+            return $preview . $html_end . '<div class="wp-block-pms-content-restriction-end">[/pms-restrict]</div>';
+
+        return $preview . $html_end . '[/pms-restrict]';
+
+    }
+
+    return $preview;
+
+}
 
 
 /**
@@ -1054,6 +1112,9 @@ if ( isset( $pms_cr_settings['comments_restriction']['option'] ) && $pms_cr_sett
             // comment feeds load their comments with their own query, which skips the_comments
             add_action( 'wp', 'pms_exclude_restricted_comments_from_feeds' );
 
+            // the single-comment REST route loads its comment with get_comment(), which skips the_comments
+            add_filter( 'rest_request_before_callbacks', 'pms_restrict_rest_single_comment', 10, 3 );
+
             function pms_exclude_restricted_comments( $comments, $query ){
                 if( !empty( $comments ) && !current_user_can( 'manage_options' ) ){
                     $user_id = get_current_user_id();
@@ -1082,4 +1143,17 @@ function pms_exclude_restricted_comments_from_feeds(){
 
     $wp_query->comments      = array_values( pms_exclude_restricted_comments( $wp_query->comments, $wp_query ) );
     $wp_query->comment_count = count( $wp_query->comments );
+}
+
+function pms_restrict_rest_single_comment( $response, $handler, $request ){
+    // Profile Builder runs the same check on this route
+    if( is_wp_error( $response ) || false !== has_filter( 'rest_request_before_callbacks', 'wppb_restrict_rest_single_comment' ) || !is_array( $handler['callback'] ) || !( $handler['callback'][0] instanceof WP_REST_Comments_Controller ) || empty( $request['id'] ) )
+        return $response;
+
+    $comment = get_comment( (int)$request['id'] );
+
+    if( !empty( $comment ) && empty( pms_exclude_restricted_comments( array( $comment ), null ) ) )
+        return new WP_Error( 'rest_cannot_read', __( 'Sorry, you are not allowed to read this comment.', 'paid-member-subscriptions' ), array( 'status' => rest_authorization_required_code() ) );
+
+    return $response;
 }
