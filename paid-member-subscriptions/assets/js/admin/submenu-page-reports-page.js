@@ -175,7 +175,7 @@ jQuery( function($) {
    *
    */
     if( $.fn.chosen != undefined ) {
-        $('.pms-chosen').chosen();
+        $('select.pms-chosen').chosen();
     }
 
     // Handle tab clicks

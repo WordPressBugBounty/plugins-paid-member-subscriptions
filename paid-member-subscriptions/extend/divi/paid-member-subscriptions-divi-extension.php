@@ -306,13 +306,21 @@ function pms_divi_content_restriction_process_shortcode ( $attrs, $output, $show
 //	if ( file_exists( PMS_PLUGIN_DIR_PATH . 'includes/class-shortcodes.php' ) )
 //		include_once( PMS_PLUGIN_DIR_PATH . 'includes/class-shortcodes.php' );
 
-	if ( $show_message ){
-		$output = PMS_Shortcodes::restrict_content( $attrs, $output );
-	} else {
+	if ( ! $show_message )
 		add_filter( 'pms_restrict_content_message', 'pms_divi_content_restriction_filter_no_message');
-		$output = PMS_Shortcodes::restrict_content( $attrs, $output );
-		remove_filter( 'pms_restrict_content_message', 'pms_divi_content_restriction_filter_no_message');
+
+	// Module output can hold visitor-supplied text, so it must not be parsed for shortcodes
+	if ( method_exists( 'PMS_Shortcodes', 'restrict_rendered_content' ) ) {
+		$output = PMS_Shortcodes::restrict_rendered_content( $attrs, $output );
+	} else {
+		// Paid Member Subscriptions 3.1.6 and older parse the content they return, so they get a placeholder in its place
+		$placeholder = 'pms-divi-module-output-' . wp_rand();
+		$restricted  = PMS_Shortcodes::restrict_content( $attrs, $placeholder );
+		$output      = is_string( $restricted ) ? str_replace( $placeholder, $output, $restricted ) : $restricted;
 	}
+
+	if ( ! $show_message )
+		remove_filter( 'pms_restrict_content_message', 'pms_divi_content_restriction_filter_no_message');
 
 	return $output;
 }

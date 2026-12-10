@@ -370,6 +370,7 @@ add_action( 'pms_upgrade_subscription_form_validation',       'pms_in_dc_add_for
 add_action( 'pms_renew_subscription_form_validation',         'pms_in_dc_add_form_discount_error' );
 add_action( 'pms_change_subscription_form_validation',        'pms_in_dc_add_form_discount_error' );
 add_action( 'pms_retry_payment_subscription_form_validation', 'pms_in_dc_add_form_discount_error' );
+add_action( 'pms_gift_subscription_form_validation',          'pms_in_dc_add_form_discount_error' );
 add_action( 'pms_ec_process_checkout_validations',            'pms_in_dc_add_form_discount_error' );
 
 function pms_in_dc_add_pbform_discount_error( $message ) {
@@ -824,9 +825,7 @@ function pms_in_dc_update_discount_data_after_use( $payment_id, $data, $old_data
              * */
             if ( !empty($payment->user_id) ) {
 
-                $meta = get_user_meta($payment->user_id, 'pms_discount_uses_per_user_' . $code, true);
-
-                $user_discount_uses = ( !empty( $meta ) ) ? (int)$meta : 0;
+                $user_discount_uses = pms_in_dc_get_discount_uses_per_user( $code, $payment->user_id );
                 update_user_meta( $payment->user_id, 'pms_discount_uses_per_user_'.$code, $user_discount_uses + 1 );
 
             }
@@ -846,14 +845,22 @@ add_action( 'pms_payment_update', 'pms_in_dc_update_discount_data_after_use', 10
  *
  * @param $subscription
  * @param $form_location
+ * @param $payment_id
+ * @param $checkout_data
  * @return void
  */
-function pms_in_dc_update_stripe_free_trial_discount_data( $subscription, $form_location ){
+function pms_in_dc_update_stripe_free_trial_discount_data( $subscription, $form_location, $payment_id = 0, $checkout_data = array() ){
 
-    if( !isset( $_POST['discount_code'] ) || empty( $subscription->subscription_plan_id ) || !in_array( $subscription->payment_gateway, [ 'stripe_connect', 'stripe_intents', 'paypal_connect', 'authorize_net' ] ) )
+    if( empty( $subscription->subscription_plan_id ) || !in_array( $subscription->payment_gateway, [ 'stripe_connect', 'stripe_intents', 'paypal_connect', 'authorize_net' ] ) )
         return;
 
-    $code = sanitize_text_field( $_POST['discount_code'] );
+    // A webhook applies the checkout without its request, so the code comes from the checkout data saved with the intent
+    if( !empty( $checkout_data['discount_code'] ) )
+        $code = sanitize_text_field( $checkout_data['discount_code'] );
+    elseif( isset( $_POST['discount_code'] ) )
+        $code = sanitize_text_field( $_POST['discount_code'] );
+    else
+        return;
     $subscription_plan = pms_get_subscription_plan( $subscription->subscription_plan_id );
 
     if( empty( $code ) || !$subscription_plan->has_trial() )
@@ -863,6 +870,21 @@ function pms_in_dc_update_stripe_free_trial_discount_data( $subscription, $form_
 
     if ( empty($discount_meta) )
         return;
+
+    // The buyer can type the code in another case than the stored one
+    $code = $discount_meta['pms_discount_code'][0];
+
+    // A sign-up fee paid with the code counts the use when its payment completes
+    $payment = pms_get_payment( $payment_id );
+
+    if( !empty( $payment->id ) && $payment->discount_code == $code ){
+
+        if ( !empty($subscription->user_id) )
+            pms_add_member_subscription_meta( $subscription->id, 'pms_discount_code', $code );
+
+        return;
+
+    }
 
 
     /**
@@ -890,9 +912,7 @@ function pms_in_dc_update_stripe_free_trial_discount_data( $subscription, $form_
 
     if ( !empty($subscription->user_id) ) {
 
-        $meta = get_user_meta($subscription->user_id, 'pms_discount_uses_per_user_' . $code, true);
-
-        $user_discount_uses = ( !empty( $meta ) ) ? (int)$meta : 0;
+        $user_discount_uses = pms_in_dc_get_discount_uses_per_user( $code, $subscription->user_id );
         update_user_meta( $subscription->user_id, 'pms_discount_uses_per_user_'.$code, $user_discount_uses + 1 );
 
         pms_add_member_subscription_meta( $subscription->id, 'pms_discount_code', $code );
@@ -900,4 +920,4 @@ function pms_in_dc_update_stripe_free_trial_discount_data( $subscription, $form_
     }
 
 }
-add_action( 'pms_after_checkout_is_processed', 'pms_in_dc_update_stripe_free_trial_discount_data', 20, 3 );
+add_action( 'pms_after_checkout_is_processed', 'pms_in_dc_update_stripe_free_trial_discount_data', 20, 4 );

@@ -56,7 +56,10 @@ function pms_filter_content( $content, $post = null ) {
 
             $message = pms_process_restriction_content_message( 'non_members', $user_ID, $post->ID );
 
-            return do_shortcode( apply_filters( 'pms_restriction_message_non_members', $message, $content, $post, $user_ID ) );
+            $message = apply_filters( 'pms_restriction_message_non_members', $message, $content, $post, $user_ID );
+
+            // A filter that hands back the post content (Tutor LMS courses) returns HTML that was already rendered
+            return $message === $content ? $content : do_shortcode( $message );
         }
 
     } else if( ( !empty( $user_status ) && $user_status == 'loggedin' ) || !empty( $post_subscription_plans ) ) {
@@ -68,7 +71,10 @@ function pms_filter_content( $content, $post = null ) {
 
             $message = pms_process_restriction_content_message( 'logged_out', $user_ID, $post->ID );
 
-            return do_shortcode( apply_filters( 'pms_restriction_message_logged_out', $message, $content, $post, $user_ID ) );
+            $message = apply_filters( 'pms_restriction_message_logged_out', $message, $content, $post, $user_ID );
+
+            // A filter that hands back the post content (Tutor LMS courses) returns HTML that was already rendered
+            return $message === $content ? $content : do_shortcode( $message );
 
         } else {
             $pms_show_content = true;
@@ -199,6 +205,63 @@ add_filter( 'attachment_link', 'pms_filter_attachment_url', 10, 2 );
 
 
 /**
+ * Returns an empty guid for a restricted attachment, because the guid of an attachment is its file URL
+ *
+ * @param string $guid
+ * @param int    $post_id
+ *
+ * @return string
+ *
+ */
+function pms_filter_attachment_guid( $guid, $post_id ) {
+
+    if( is_admin() || ( defined( 'WP_CLI' ) && WP_CLI ) || get_post_type( $post_id ) !== 'attachment' )
+        return $guid;
+
+    if( pms_is_post_restricted( $post_id ) )
+        return '';
+
+    return $guid;
+
+}
+add_filter( 'get_the_guid', 'pms_filter_attachment_guid', 10, 2 );
+
+
+/**
+ * Removes the file name from the REST response of a restricted attachment: the filename field,
+ * and the title and slug that WordPress builds from the name of the uploaded file
+ *
+ * @param WP_REST_Response $response
+ * @param WP_Post          $post
+ *
+ * @return WP_REST_Response
+ *
+ */
+function pms_filter_rest_attachment_filename( $response, $post ) {
+
+    if( ! pms_is_post_restricted( $post->ID ) )
+        return $response;
+
+    $data = $response->get_data();
+
+    if( isset( $data['filename'] ) )
+        $data['filename'] = null;
+
+    if( isset( $data['title']['rendered'] ) )
+        $data['title']['rendered'] = '';
+
+    if( isset( $data['slug'] ) )
+        $data['slug'] = '';
+
+    $response->set_data( $data );
+
+    return $response;
+
+}
+add_filter( 'rest_prepare_attachment', 'pms_filter_rest_attachment_filename', 10, 2 );
+
+
+/**
  * Formats the error messages to display accordingly to the WYSIWYG editor
  *
  * @param string $message
@@ -256,11 +319,17 @@ function pms_add_restricted_post_preview( $message, $content, $post, $user_ID ) 
 
         if( $length !== 0 ) {
 
-            // Do shortcodes on the content
-            $post_content = do_shortcode( $post_content );
+            // Render only the raw post content. Other callers pass content that can hold rendered visitor input, so drop its shortcode tags
+            if( isset( $post->post_content ) && $content === $post->post_content )
+                $post_content = do_shortcode( $post_content );
+            else
+                $post_content = strip_shortcodes( $post_content );
 
             // Trim the preview
             $preview = wp_trim_words( $post_content, $length, apply_filters( 'pms_restricted_post_preview_more', __( '&hellip;', 'paid-member-subscriptions' ) ) );
+
+            // The message is run through do_shortcode after this filter, and rendered text can hold brackets
+            $preview = pms_encode_shortcode_brackets( $preview );
 
         }
 
@@ -423,8 +492,7 @@ function pms_restrict_saved_blocks_html( $blocks ) {
 
 
 /**
- * Drops the manual excerpt of a restricted post, so wp_trim_excerpt() builds the excerpt from the_content,
- * which adds the restriction message and the restricted post preview
+ * Drops the manual excerpt of a restricted post, so wp_trim_excerpt() builds the excerpt from the_content
  *
  * @param string $excerpt
  * @param WP_Post|int|null $post
@@ -436,10 +504,26 @@ function pms_filter_restricted_post_excerpt( $excerpt, $post = null ) {
 
     $post = get_post( $post );
 
-    if( ! empty( $excerpt ) && ! empty( $post ) && pms_is_post_restricted( $post->ID ) )
-        return '';
+    if( empty( $excerpt ) || empty( $post ) || ! pms_is_post_restricted( $post->ID ) )
+        return $excerpt;
 
-    return $excerpt;
+    $settings       = get_option( 'pms_content_restriction_settings' );
+    $preview_option = ( !empty( $settings['restricted_post_preview']['option'] ) ? $settings['restricted_post_preview']['option'] : '' );
+    $trim_length    = ( !empty( $settings['restricted_post_preview']['trim_content_length'] ) ? (int)$settings['restricted_post_preview']['trim_content_length'] : 0 );
+
+    $preview_built     = ( $preview_option == 'trim-content' && $trim_length !== 0 ) || ( $preview_option == 'more-tag' && preg_match( '/<!--more(.*?)?-->/', $post->post_content ) );
+    $term_message_only = ! pms_post_has_direct_restrictions( $post->ID ) && pms_get_post_restricted_term( $post->ID );
+
+    /**
+     * Filters whether visitors without access see the manual excerpt of a restricted post
+     *
+     * @param bool    $show_excerpt True when visitors without access see a preview of the post
+     * @param WP_Post $post         The restricted post
+     */
+    if( apply_filters( 'pms_show_restricted_post_manual_excerpt', $preview_built && ! $term_message_only, $post ) )
+        return $excerpt;
+
+    return '';
 
 }
 add_filter( 'get_the_excerpt', 'pms_filter_restricted_post_excerpt', 9, 2 );

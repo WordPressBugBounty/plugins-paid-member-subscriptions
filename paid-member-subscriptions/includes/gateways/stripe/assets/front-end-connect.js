@@ -900,7 +900,7 @@ async function pms_stripe_maybe_load_gateway( $ ) {
             if( $( '.pms-billing-details [name="pms_billing_country"]' ).val() )
                 element_options.fields = { billingDetails: { address: 'never' } }
 
-            $update_element = update_elements_setup_intent.create( "payment", element_options )
+            $update_element = update_elements_setup_intent.create( "payment", { ...element_options, ...pms.payment_element_options } )
             $update_element.mount("#pms-stripe-payment-elements")
 
             // Show credit card form error messages to the user as they happpen
@@ -1005,7 +1005,7 @@ async function pms_stripe_maybe_load_gateway( $ ) {
 
             if( $payment_element == '' ){
 
-                $payment_element = target_elements_instance.create( "payment", { ...pms_stripe_get_default_values(), ...apple_pay_options } )
+                $payment_element = target_elements_instance.create( "payment", { ...pms_stripe_get_default_values(), ...apple_pay_options, ...pms.payment_element_options } )
                 $payment_element.mount("#pms-stripe-payment-elements")
 
                 // Show credit card form error messages to the user as they happpen
@@ -1017,7 +1017,7 @@ async function pms_stripe_maybe_load_gateway( $ ) {
 
                     $payment_element.destroy()
 
-                    $payment_element = target_elements_instance.create( "payment", { ...pms_stripe_get_default_values(), ...apple_pay_options } )
+                    $payment_element = target_elements_instance.create( "payment", { ...pms_stripe_get_default_values(), ...apple_pay_options, ...pms.payment_element_options } )
                     $payment_element.mount("#pms-stripe-payment-elements")
 
                     // Show credit card form error messages to the user as they happpen

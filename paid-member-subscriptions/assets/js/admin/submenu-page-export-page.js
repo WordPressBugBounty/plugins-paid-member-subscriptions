@@ -140,7 +140,7 @@ jQuery(document).ready(function ($) {
         }, //end init_remove
         init_chosen: function(){
             if( jQuery.fn.chosen !== undefined ) {
-                jQuery('.pms-chosen').chosen();
+                jQuery('select.pms-chosen').chosen();
             }
         }
     };

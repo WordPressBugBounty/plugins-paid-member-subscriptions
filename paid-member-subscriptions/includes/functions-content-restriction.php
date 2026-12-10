@@ -402,12 +402,6 @@ function pms_get_restricted_term_message( $term = null ) {
         }
     }
 
-    $user_info = get_userdata( $user_ID );
-
-    if ( class_exists( 'PMS_Merge_Tags' ) ) {
-        $message = PMS_Merge_Tags::process_merge_tags( $message, $user_info, '' );
-    }
-
     $message = $wp_embed->autoembed( $message );
 
     add_filter( 'wp_kses_allowed_html', 'pms_wp_kses_allowed_html_iframe', 10, 2 );
@@ -415,6 +409,11 @@ function pms_get_restricted_term_message( $term = null ) {
     $message = wp_kses_post( $message );
 
     remove_filter( 'wp_kses_allowed_html', 'pms_wp_kses_allowed_html_iframe', 10, 2 );
+
+    // KSES turns the escaped brackets in merge tag values back into shortcodes, so process them after it. process_merge_tags() filters the values itself
+    if ( class_exists( 'PMS_Merge_Tags' ) ) {
+        $message = PMS_Merge_Tags::process_merge_tags( $message, get_userdata( $user_ID ), '' );
+    }
 
     if ( function_exists( 'pms_restriction_message_wpautop' ) ) {
         $message = pms_restriction_message_wpautop( $message );

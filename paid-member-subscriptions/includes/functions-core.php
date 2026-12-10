@@ -157,13 +157,32 @@ if ( ! defined( 'ABSPATH' ) ) exit;
      * Turn square brackets into HTML entities so a later shortcode pass leaves them as text.
      *
      * do_shortcode() turns &#91; back into a bracket after the callback returns, so this uses &#091;.
+     * Brackets inside <script> and <style> are left alone, because browsers do not decode entities there.
      *
      * @param string $text
      * @return string
      */
     function pms_encode_shortcode_brackets( $text ) {
 
-        return str_replace( array( '[', ']' ), array( '&#091;', '&#093;' ), (string) $text );
+        $encoded = preg_replace_callback(
+            '#<(script|style)\b.*?</\1\s*>|[\[\]]#is',
+            function ( $match ) {
+                if ( $match[0] === '[' )
+                    return '&#091;';
+
+                if ( $match[0] === ']' )
+                    return '&#093;';
+
+                return $match[0];
+            },
+            (string) $text
+        );
+
+        // A PCRE failure must not leave the brackets in place.
+        if ( $encoded === null )
+            $encoded = str_replace( array( '[', ']' ), array( '&#091;', '&#093;' ), (string) $text );
+
+        return $encoded;
 
     }
 

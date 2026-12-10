@@ -62,7 +62,7 @@ jQuery( function($) {
 
     if( $.fn.chosen != undefined ) {
 
-        $('.pms-chosen').chosen({ search_contains: true });
+        $('select.pms-chosen').chosen({ search_contains: true });
 
     }
 

@@ -48,7 +48,7 @@ jQuery( function($) {
     }
 
     if( $.fn.chosen != undefined )
-        $('.pms-chosen').chosen( { search_contains: true } )
+        $('select.pms-chosen').chosen( { search_contains: true } )
 
     function pms_toggle_role_permissions_group() {
         let selectedRole = $('#pms-role-permissions-select').val(),

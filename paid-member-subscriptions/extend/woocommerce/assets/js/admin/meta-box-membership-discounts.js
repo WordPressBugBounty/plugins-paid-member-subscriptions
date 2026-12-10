@@ -266,7 +266,7 @@ jQuery( function($){
     $('#pms-woo-subscription-product-discounts').on('chosen-init', function() {
 
         if( $.fn.chosen != undefined ) {
-            $('.pms-chosen').chosen();
+            $('select.pms-chosen').chosen();
         }
 
     });

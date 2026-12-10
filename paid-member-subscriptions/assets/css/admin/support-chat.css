@@ -157,6 +157,11 @@
     cursor: default;
 }
 
+.pms-support-chat__header,
+.pms-support-chat__footer {
+    flex-shrink: 0;
+}
+
 .pms-support-chat__header-content {
     display: flex;
     align-items: center;
@@ -452,33 +457,6 @@
     display: none;
 }
 
-@media (max-width: 480px) {
-    .pms-support-chat {
-        right: 16px;
-        bottom: 60px;
-    }
-
-    .pms-support-chat__window {
-        right: 0;
-        bottom: 72px;
-        width: calc(100vw - 32px);
-    }
-
-    .pms-support-chat__toggle {
-        width: calc(100vw - 32px);
-        padding: 12px 16px;
-    }
-
-    .pms-support-chat__toggle-text {
-        font-size: 14px;
-    }
-
-    .pms-support-chat__body {
-        min-height: 250px;
-        max-height: 350px;
-    }
-}
-
 [dir="rtl"] .pms-support-chat {
     right: auto;
     left: 24px;
@@ -491,4 +469,59 @@
 
 [dir="rtl"] .pms-support-chat__post:hover {
     transform: translateX(-4px);
+}
+
+/* Matches the WordPress admin mobile breakpoint, where the admin bar grows to 46px. */
+@media (max-width: 782px) {
+    .pms-support-chat {
+        right: 16px;
+        bottom: 16px;
+    }
+
+    .pms-support-chat__toggle {
+        justify-content: center;
+        width: 52px;
+        height: 52px;
+        padding: 0;
+        border-radius: 50%;
+    }
+
+    .pms-support-chat__toggle-content {
+        flex: none;
+    }
+
+    .pms-support-chat__toggle-text {
+        display: none;
+    }
+
+    .pms-support-chat__badge {
+        position: absolute;
+        top: -6px;
+        right: -6px;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        font-size: 11px;
+    }
+
+    .pms-support-chat__window {
+        bottom: 0;
+        max-width: calc(100vw - 32px);
+        /* Keeps 16px clear below the 46px admin bar and above the screen edge. */
+        max-height: calc(100vh - 78px);
+        max-height: calc(100dvh - 78px);
+    }
+
+    .pms-support-chat__body {
+        min-height: 0;
+    }
+
+    [dir="rtl"] .pms-support-chat {
+        left: 16px;
+    }
+
+    [dir="rtl"] .pms-support-chat__badge {
+        right: auto;
+        left: -6px;
+    }
 }

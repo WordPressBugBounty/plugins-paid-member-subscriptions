@@ -241,6 +241,9 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
                     pms_update_member_subscription_meta( $subscription->id, 'pms_stripe_next_action_intent_id', $intent->id );
                     pms_update_member_subscription_meta( $subscription->id, 'pms_stripe_next_action_time', time() );
 
+                    // A SetupIntent checkout has no payment to keep the checkout data on, and the webhook or the return applies it without the checkout request
+                    pms_update_member_subscription_meta( $subscription->id, 'pms_stripe_next_action_checkout_data', $this->get_checkout_data_to_save() );
+
                     // Mint a token that binds the eventual resume request to this browser
                     $resume_token = wp_hash( wp_generate_password( 32, false ) );
                     pms_update_member_subscription_meta( $subscription->id, 'pms_stripe_next_action_token', $resume_token );
@@ -393,12 +396,8 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
     
                     // Save checkout data from $_POST to the payment 
                     // This is used for Webhooks if they need to update the subscription
-                    $checkout_data = PMS_AJAX_Checkout_Handler::get_checkout_data();
+                    $checkout_data = $this->get_checkout_data_to_save();
                     $checkout_data['currency'] = !empty( $payment->currency ) ? $payment->currency : pms_get_active_currency();
-
-                    // A webhook has no checkout request, so it cannot price the subscription again, e.g. in the currency the member picked
-                    if( isset( $this->subscription_data['billing_amount'] ) )
-                        $checkout_data['billing_amount'] = $this->subscription_data['billing_amount'];
 
                     pms_add_payment_meta( $payment->id, 'pms_checkout_data', $checkout_data );
                 }
@@ -602,7 +601,14 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
                 $is_recurring = $this->intent_metadata_flag( $intent, 'is_recurring' );
                 $has_trial    = $this->intent_metadata_flag( $intent, 'has_trial' );
 
-                $checkout_data = array();
+                // After an off-site redirect $_POST is empty, so the plan and checkout fields come from the data saved with the intent
+                if( $intent->object == 'setup_intent' )
+                    $checkout_data = pms_get_member_subscription_meta( $subscription_id, 'pms_stripe_next_action_checkout_data', true );
+                else
+                    $checkout_data = !empty( $payment->id ) ? pms_get_payment_meta( $payment->id, 'pms_checkout_data', true ) : array();
+
+                if( !is_array( $checkout_data ) )
+                    $checkout_data = array();
 
                 // Complete Payment
                 if( !empty( $payment->id ) ){
@@ -610,7 +616,12 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
                     if( $intent->status == 'succeeded' ){
 
                         $payment->log_data( 'stripe_intent_confirmed' );
-                        $payment->update( array( 'status' => 'completed', 'transaction_id' => $intent->id ) );
+
+                        // A 100% discount completes the payment at checkout, and completing it again would count the code again
+                        if( $payment->status == 'completed' )
+                            $payment->update( array( 'transaction_id' => $intent->id ) );
+                        else
+                            $payment->update( array( 'status' => 'completed', 'transaction_id' => $intent->id ) );
     
                     } else if ( $intent->status == 'processing' ){
     
@@ -618,12 +629,6 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
                         $payment->update( array( 'transaction_id' => $intent->id ) );
     
                     }
-
-                    // After an off-site redirect $_POST is empty, so the plan and checkout fields come from the data saved with the intent
-                    $saved_checkout_data = pms_get_payment_meta( $payment->id, 'pms_checkout_data', true );
-
-                    if( is_array( $saved_checkout_data ) )
-                        $checkout_data = $saved_checkout_data;
 
                     $checkout_data['subscription_plans'] = $payment->subscription_id;
                     $checkout_data['checkout_amount']    = $payment->amount;
@@ -639,6 +644,9 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
                 if( !is_user_logged_in() && !empty( $intent->payment_method ) && !empty( $intent->payment_method->id ) ){
                     $this->stripe_client->paymentMethods->update( $intent->payment_method->id, [ 'allow_redisplay' => 'always' ] );
                 }
+
+                if( empty( $this->payment_id ) && !empty( $intent->metadata->payment_id ) )
+                    $this->payment_id = absint( $intent->metadata->payment_id );
 
                 $this->update_subscription( $subscription, $form_location, $has_trial, $is_recurring, $checkout_data, $intent->id );
 
@@ -1139,9 +1147,9 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
         if( empty( $intent->metadata->subscription_id ) || $intent->metadata->subscription_id != $subscription_id )
             return false;
 
-        // A SetupIntent only saves the payment method, so it can't pay for an amount
+        // A SetupIntent only saves the payment method, so it can't pay for an amount. Its payment, if any, is the $0 one it was created with.
         if( $intent->object == 'setup_intent' )
-            return empty( $payment->id ) || $payment->amount == 0;
+            return empty( $payment->id ) || ( $payment->amount == 0 && !empty( $intent->metadata->payment_id ) && $intent->metadata->payment_id == $payment->id );
 
         if( empty( $payment->id ) )
             return false;
@@ -1416,6 +1424,23 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
         }
 
         return $intent;
+
+    }
+
+    /**
+     * The checkout fields and the billing amount the checkout priced. A webhook or an off-site return applies the
+     * checkout without its request, so it cannot price the subscription again, e.g. in the currency the member picked.
+     *
+     * @return array
+     */
+    private function get_checkout_data_to_save(){
+
+        $checkout_data = PMS_AJAX_Checkout_Handler::get_checkout_data();
+
+        if( isset( $this->subscription_data['billing_amount'] ) )
+            $checkout_data['billing_amount'] = $this->subscription_data['billing_amount'];
+
+        return $checkout_data;
 
     }
 
@@ -1749,7 +1774,7 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
         $payment_id = !empty( $payment_id ) ? (int) $payment_id : 0;
 
         if( pms_claim_checkout_processed( $payment_id ) )
-            do_action( 'pms_after_checkout_is_processed', $subscription, $form_location, $payment_id );
+            do_action( 'pms_after_checkout_is_processed', $subscription, $form_location, $payment_id, $checkout_data );
 
         return true;
 
@@ -2094,12 +2119,21 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
 
                 if( $member_subscription->status != 'active' && !empty( $request_location ) && $is_pending_intent && $plan_is_known ){
 
+                    $checkout_data = pms_get_member_subscription_meta( $subscription_id, 'pms_stripe_next_action_checkout_data', true );
+
+                    if( !is_array( $checkout_data ) )
+                        $checkout_data = array();
+
+                    $checkout_data['subscription_plans'] = $subscription_plan_id;
+
+                    $this->payment_id = isset( $data->metadata->payment_id ) ? absint( $data->metadata->payment_id ) : 0;
+
                     $this->update_subscription(
                         $member_subscription,
                         $request_location,
                         $this->intent_metadata_flag( $data, 'has_trial' ),
                         $this->intent_metadata_flag( $data, 'is_recurring' ),
-                        array( 'subscription_plans' => $subscription_plan_id ),
+                        $checkout_data,
                         $data->id
                     );
 
@@ -3297,6 +3331,7 @@ Class PMS_Payment_Gateway_Stripe_Connect extends PMS_Payment_Gateway {
             pms_delete_member_subscription_meta( $subscription_id, 'pms_stripe_next_action_intent_id' );
             pms_delete_member_subscription_meta( $subscription_id, 'pms_stripe_next_action_token' );
             pms_delete_member_subscription_meta( $subscription_id, 'pms_stripe_next_action_time' );
+            pms_delete_member_subscription_meta( $subscription_id, 'pms_stripe_next_action_checkout_data' );
         }
 
         if( !empty( $payment_id ) ) {

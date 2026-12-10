@@ -475,8 +475,12 @@ class PMS_IN_TutorLMS {
     function tutor_course_cr_data_save() {
         check_ajax_referer('pms_tutor_course_nonce', 'security');
 
-        $post_id = isset( $_POST['course_id'] ) ? sanitize_text_field( $_POST['course_id'] ) : '';
-        $post = get_post( $post_id );
+        $post_id = isset( $_POST['course_id'] ) ? absint( $_POST['course_id'] ) : 0;
+        $post    = $post_id ? get_post( $post_id ) : null;
+
+        // the nonces are not tied to a course, so check the user may edit this one; edit_post is false for an instructor's own course
+        if ( empty( $post ) || $post->post_type !== tutor()->course_post_type || ! tutor_utils()->can_user_edit_course( get_current_user_id(), $post_id ) )
+            wp_send_json_error( array( 'message' => esc_html__( 'You are not allowed to edit this course.', 'paid-member-subscriptions' ) ), 403 );
 
         // update Course content restriction settings
         $pms_meta_box_content_restriction = new PMS_Meta_Box_Content_Restriction( 'pms_post_content_restriction', esc_html__( 'Content Restriction', 'paid-member-subscriptions' ), $post->post_type, 'normal' );

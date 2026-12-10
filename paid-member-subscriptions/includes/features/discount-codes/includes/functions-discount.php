@@ -555,7 +555,7 @@ function pms_in_dc_get_discount_error( $code, $subscription ){
                 $discount_meta['pms_discount_max_uses_per_user'][0] = 1;
             }
 
-            if ( $discount_meta['pms_discount_max_uses_per_user'][0] != 0 && $discount_meta['pms_discount_max_uses_per_user'][0] <= pms_in_dc_get_discount_uses_per_user($code) ) {
+            if ( $discount_meta['pms_discount_max_uses_per_user'][0] != 0 && $discount_meta['pms_discount_max_uses_per_user'][0] <= pms_in_dc_get_discount_uses_per_user( $discount_meta['pms_discount_code'][0] ) ) {
                 // the maximum discount uses for this user have been reached
                 return __('The discount code maximum uses for this user have been reached.', 'paid-member-subscriptions');
             }
@@ -584,28 +584,27 @@ function pms_in_dc_get_discount_error( $code, $subscription ){
 }
 
 /**
- * Returns the number of times the current user has used this discount code
+ * Returns the number of times a user has used this discount code, the current user by default
  *
  */
-function pms_in_dc_get_discount_uses_per_user( $code ){
-    $user_discount_uses = 0;
-    $user_id = 0;
+function pms_in_dc_get_discount_uses_per_user( $code, $user_id = 0 ){
 
     // When trying to use the discount more than once, the user should be logged in ( for renewal, retrying the payment, upgrading, buying a different subscription )
-    if ( is_user_logged_in() ){
+    if ( empty( $user_id ) )
         $user_id = get_current_user_id();
+
+    if ( empty( $user_id ) )
+        return 0;
+
+    // The code lookup and the database ignore case, so the count can sit under the code in another case than the one given
+    $meta_key = 'pms_discount_uses_per_user_' . $code;
+
+    foreach ( (array) get_user_meta( $user_id ) as $key => $values ) {
+        if ( strcasecmp( $key, $meta_key ) === 0 )
+            return (int) $values[0];
     }
 
-    if ( !empty($user_id) ){
-
-        $meta = get_user_meta( $user_id, 'pms_discount_uses_per_user_'.$code, true );
-
-        if ( !empty( $meta ) )
-            $user_discount_uses = (int)$meta;
-
-    }
-
-    return $user_discount_uses;
+    return 0;
 }
 
 function pms_in_are_active_discounts_defined(){

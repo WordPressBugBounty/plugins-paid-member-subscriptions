@@ -58,20 +58,34 @@ Class PMS_Merge_Tags{
         $merge_tags = PMS_Merge_Tags::get_merge_tags();
 
         if( !empty( $merge_tags ) ){
+
+            // Restriction messages get their merge tags after KSES, so each value is escaped for where it sits: in an HTML tag or in text
+            $parts = $escape_shortcodes ? wp_html_split( (string) $text ) : array( $text );
+
             foreach( $merge_tags as $merge_tag ){
                 $tag_value = apply_filters( 'pms_merge_tag_' . $merge_tag, '', $user_info, $subscription_id, $payment_id, $action, $data );
 
-                if( $tag_value != null && !is_wp_error( $tag_value ) ) {
+                if( $tag_value == null || is_wp_error( $tag_value ) )
+                    $tag_value = '';
 
-                    if( $escape_shortcodes )
-                        $tag_value = strtr( (string) $tag_value, array( '[' => '&#91;', ']' => '&#93;' ) );
+                foreach( $parts as $key => $part ){
 
-                    $text = str_replace( '{{'.$merge_tag.'}}', $tag_value, $text );
+                    if( strpos( $part, '{{'.$merge_tag.'}}' ) === false )
+                        continue;
 
-                } else {
-                    $text = str_replace( '{{'.$merge_tag.'}}', '', $text );
+                    $value = $tag_value;
+
+                    // KSES can turn &#091; into a bracket or into &#91;, which do_shortcode() unescapes, so encode after it
+                    if( $escape_shortcodes ){
+                        $value = strpos( $part, '<' ) === 0 ? esc_attr( $tag_value ) : wp_kses_post( (string) $tag_value );
+                        $value = strtr( $value, array( '[' => '&#091;', ']' => '&#093;', '&#91;' => '&#091;', '&#93;' => '&#093;' ) );
+                    }
+
+                    $parts[ $key ] = str_replace( '{{'.$merge_tag.'}}', $value, $part );
                 }
             }
+
+            $text = implode( '', $parts );
         }
 
         return $text;

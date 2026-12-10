@@ -52,6 +52,9 @@ function pms_stripe_enqueue_front_end_scripts(){
     $pms_stripe_script_vars['stripe_account_country']      = pms_stripe_connect_get_account_country();
     $pms_stripe_script_vars['pms_elements_appearance_api'] = apply_filters( 'pms_stripe_connect_elements_styling', array( 'theme' => 'stripe' ) );
     $pms_stripe_script_vars['pms_customer_session']        = pms_stripe_generate_customer_session();
+
+    // Extra Payment Element options merged over the ones PMS sets, e.g. array( 'wallets' => array( 'googlePay' => 'never' ) ) stops Stripe.js loading Google Pay scripts
+    $pms_stripe_script_vars['payment_element_options'] = (array) apply_filters( 'pms_stripe_connect_payment_element_options', array() );
     
     if( is_user_logged_in() ){
         $user = get_userdata( get_current_user_id() );

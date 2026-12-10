@@ -3,9 +3,9 @@ Contributors: cozmoslabs, iova.mihai, madalin.ungureanu, adispiac, sareiodata, r
 Donate link: https://www.cozmoslabs.com/wordpress-paid-member-subscriptions/
 Tags: membership, paid membership, subscription, content restriction, memberships
 Requires at least: 3.1
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.1.6
+Stable tag: 3.1.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -282,26 +282,19 @@ Please report security bugs found in the source code of the Paid Member Subscrip
 15. Available Add-ons for extending your membership site
 
 == Changelog ==
-= 3.1.6 =
-* Security: A checkout that still owes money, including a sign-up fee, requires a payment gateway on every form, including Profile Builder forms, plan changes and payment retries. Thanks to HoneyPunch and the Patchstack team for the report
-* Security: Login and success messages are no longer read from the URL, so a link can no longer make the login, register and account forms run shortcodes. Thanks to Santh and the Patchstack team for the report
-* Security: A page restricted with a redirect also redirects when the URL carries a payment gateway listener parameter. Thanks to Max Vision and the Patchstack team for the report
-* Security: Reports - Revenue totals are only returned to users who can open the Reports page. Thanks to Max Vision and the Patchstack team for the report
-* Security: A subscription plan only saves a user role that the plan editor offers, so a user who can edit plans cannot give members unwanted roles. Thanks to Jeremy Lim for the report
-* Security: Content Restriction - With "Include Restricted Posts in Queries" off, restricted posts no longer appear in archives, searches, the REST API, the Elementor Loop Grid and the Posts widget. Thanks to Kang MinSeok (AhnLab) and the Patchstack team for the report
-* Security: Improve PayPal IPN verifications around transaction amounts
-* Enhancement: PayPal Connect - Send the usage pattern when a PayPal account is saved and the stored credential details on renewals
-* Fix: Stripe Connect - With a 100% discount code, the Apple Pay sheet shows a free first period when nothing is charged today
-* Fix: Stripe Connect - A plan change whose checkout stops before the plan is saved, or a gift paid with a delayed method like SEPA, is correctly applied by the Webhook
-* Fix: Stripe Connect - Don't switch off recaptcha from other forms from the same page
-* Fix: Stripe Connect - Webhooks improvements
-* Fix: PayPal Connect - Show PayPal button for free plans with Sign-up Fees
-* Fix: PayPal Standard - The IPN listener answers 503 when it cannot reach PayPal to verify an IPN, so PayPal sends it again instead of it being lost. Thanks to Terminalstate for this report
-* Fix: PayPal Standard - An IPN with text that is not valid UTF-8 no longer erases the payment's log
-* Fix: Discount Codes - One-time codes no longer stay in the billing amount after an upgrade, plan change or renewal
-* Fix: Discount Codes - A recurring code that zeroes the renewal no longer activates the subscription with no expiry while the sign-up fee is unpaid
-* Fix: Discount Codes - With Multiple Currencies, a fixed discount that covers the default-currency total no longer hides the payment gateways when the buyer pays in another currency
-* Fix: Profile Builder - Checkout no longer fails without a message on forms with email confirmation when GDPR consent for logged-in users is on
-* Fix: Manual - Renewals of Pay What You Want plans with a sign-up fee charge the entered price instead of the plan price
+= 3.1.7 =
+* Security: Content Restriction - Blocks restricted with the Content Restriction panel no longer run shortcodes from text that visitors write, such as comment author names. Thanks to Santh and the Patchstack team for the report
+* Security: Content Restriction - The REST API no longer returns the file URL, file name, title or slug of a restricted attachment to visitors without access. Thanks to Kang MinSeok (AhnLab) and the Patchstack team for the report
+* Security: The Login, Account and Register blocks no longer run shortcodes from the redirect_to parameter or from posted form fields. Thanks to Trash and the Patchstack team for the report
+* Security: WooCommerce - Billing details synced from WooCommerce are sanitized when saved and escaped on the Edit Member page. Thanks to AndrewN and the Patchstack team for the report
+* Security: Content Restriction - Restriction messages, the restricted post preview and the Tutor LMS course message no longer run shortcodes again on content that is already rendered
+* Security: Content Restriction - The Content Restriction Start and End blocks also restrict content in synced patterns, templates and template parts
+* Security: Tutor LMS - Saving a course's content restriction requires permission to edit that course. Thanks to Ankesh Singh for this report
+* Misc: Stripe Connect - New pms_stripe_connect_payment_element_options filter that can be used to pass extra options to the Payment Element
+* Fix: Discount Codes - A code is counted once per Stripe Connect checkout, whichever of the page, the return or the webhook completes it
+* Fix: Discount Codes - The per-user limit counts uses whatever letter case the buyer types the code in
+* Fix: Content Restriction - The restricted post preview shows the post's manual excerpt again
+* Fix: Renewals - The hourly renewal run finishes when many subscriptions are waiting for a payment retry
+* Fix: The support chat button on admin pages fits phone and tablet screens
 
 [Click Here](https://www.cozmoslabs.com/docs/paid-member-subscriptions/free-changelog/?utm_source=wp.org&utm_medium=pms-description-page&utm_campaign=PMSFree) to view the full changelog.

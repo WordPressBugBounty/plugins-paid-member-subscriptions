@@ -420,13 +420,15 @@ function pms_update_user_account_data( $new_data_fields, $user_id, $form_type ) 
 
         if( isset( $new_data_fields[$field_updated_key] ) ) {
 
+            $value = sanitize_text_field( $new_data_fields[$field_updated_key] );
+
             if ( is_array( $field_to_update_key ) ){
 
                 foreach ( $field_to_update_key as $key )
-                    update_user_meta( $user_id, $key, $new_data_fields[$field_updated_key] );
+                    update_user_meta( $user_id, $key, $value );
 
             }
-            else update_user_meta( $user_id, $field_to_update_key, $new_data_fields[$field_updated_key] );
+            else update_user_meta( $user_id, $field_to_update_key, $value );
 
         }
 

@@ -166,6 +166,9 @@ function pms_pb_email_confirmation_payment_form( $message ) {
 
     $output .= '</form>';
 
+    // Profile Builder adds this form to the_content before do_shortcode runs, and the form reflects posted values.
+    $output = pms_encode_shortcode_brackets( $output );
+
 
     // Empty $message parameter if we're on the error message filter
     if( 'wppb_register_activate_user_error_message2' == current_filter() )

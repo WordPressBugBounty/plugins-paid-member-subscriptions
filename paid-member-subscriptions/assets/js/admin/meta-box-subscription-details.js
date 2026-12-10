@@ -103,7 +103,7 @@ jQuery(document).ready(function($) {
      *
      */
     if( $.fn.chosen !== undefined ) {
-        $('.pms-chosen').chosen();
+        $('select.pms-chosen').chosen();
     }
 
     // Handle Payment Installments feature settings visibility

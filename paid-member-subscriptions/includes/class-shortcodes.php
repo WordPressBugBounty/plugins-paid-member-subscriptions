@@ -32,6 +32,26 @@ Class PMS_Shortcodes {
 
         // Extra filters needed in the shortcodes
         add_filter( 'login_form_bottom', array( __CLASS__, 'login_form_bottom' ), 10, 2 );
+        add_filter( 'do_shortcode_tag', array( __CLASS__, 'encode_form_brackets' ), 99, 2 );
+    }
+
+
+    /**
+     * Blocks and page builders return form HTML into post content, where do_shortcode() scans it again.
+     * The forms reflect request values, so their brackets are encoded to keep visitors from running shortcodes.
+     *
+     * @param string $output
+     * @param string $tag
+     * @return string
+     */
+    public static function encode_form_brackets( $output, $tag ) {
+
+        $form_tags = array( 'pms-register', 'pms-subscriptions', 'pms-account', 'pms-edit-profile', 'pms-login', 'pms-logout', 'pms-recover-password', 'pms-payment-history', 'pms-gift-subscriptions', 'pms-account-gifts' );
+
+        if( ! is_string( $output ) || ! in_array( $tag, $form_tags, true ) )
+            return $output;
+
+        return pms_encode_shortcode_brackets( $output );
     }
 
 
@@ -342,11 +362,11 @@ Class PMS_Shortcodes {
                         echo do_shortcode( '[wppb-edit-profile form_name="' . apply_filters( 'pms_member_account_wppb_edit_profile_form', Wordpress_Creation_Kit_PB::wck_generate_slug( $pms_general_settings['edit_profile_shortcode'] ), $member ) . '"]');
 
                 } else
-                    echo do_shortcode( PMS_Shortcodes::edit_profile_form() );
+                    echo PMS_Shortcodes::edit_profile_form(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the form view escapes each value.
 
 
             } else {
-                echo do_shortcode( PMS_Shortcodes::edit_profile_form() );
+                echo PMS_Shortcodes::edit_profile_form(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the form view escapes each value.
             }
 
         } else if ( $active_tab == 'payments' ) {
@@ -433,7 +453,10 @@ Class PMS_Shortcodes {
             ( ! empty($atts['redirect_url']) ? $args['redirect'] = pms_add_missing_http( $atts['redirect_url'] ) : '' );
 
             if( !empty( $_GET['redirect_to'] ) ) {
-                $args['redirect'] = esc_url_raw( $_GET['redirect_to'] );
+                $redirect_to = wp_validate_redirect( esc_url_raw( wp_unslash( $_GET['redirect_to'] ) ), '' );
+
+                if( ! empty( $redirect_to ) )
+                    $args['redirect'] = $redirect_to;
             }
 
             $register_url = '';
@@ -461,8 +484,6 @@ Class PMS_Shortcodes {
             if( !empty($login_error) ) {
                 if ( !empty($args['lostpassword']) )  // replace the lost password error link with the "lostpassword_url" value from the shortcode
                     $login_error = str_replace( site_url('/wp-login.php?action=lostpassword'), esc_url( $lostpassword_url ), $login_error );
-
-                $login_error = pms_encode_shortcode_brackets( $login_error );
 
                 $output .= '<p class="pms-login-error">' . $login_error . '</p>';
             }
@@ -729,6 +750,23 @@ Class PMS_Shortcodes {
      */
     public static function restrict_content( $atts, $content = null ) {
 
+        return self::get_restricted_content( $atts, $content, true );
+
+    }
+
+
+    /**
+     * Rendered output can hold visitor-supplied text, so it must not be parsed for shortcodes
+     */
+    public static function restrict_rendered_content( $atts, $content ) {
+
+        return self::get_restricted_content( $atts, $content, false );
+
+    }
+
+
+    private static function get_restricted_content( $atts, $content, $process_shortcodes ) {
+
          $args = shortcode_atts( array(
              'subscription_plans'  => array(),
              'display_to'          => '',
@@ -766,15 +804,24 @@ Class PMS_Shortcodes {
          */
         $content = apply_filters( 'pms_restrict_content_output', $content, $args );
 
+        if( ! self::viewer_passes_restriction( $args ) )
+            return $message;
+
+        return $process_shortcodes ? do_shortcode( $content ) : $content;
+
+    }
+
+
+    private static function viewer_passes_restriction( $args ) {
 
         if( is_user_logged_in() ) {
 
             // Show for administrators
             if( current_user_can( 'manage_options' ) )
-                return do_shortcode( $content );
+                return true;
 
             if( $args['display_to'] == 'not_logged_in' )
-                return $message;
+                return false;
 
             if( ! empty( $args['subscription_plans'] ) ) {
 
@@ -783,29 +830,29 @@ Class PMS_Shortcodes {
                 if( $args['display_to'] == 'not_subscribed' ) {
 
                     if( $args['restrict_free_trial'] == 'true' && !pms_is_member_of_plan( $subscription_plans ) && pms_member_has_free_trial( $subscription_plans ) )
-                        return $message;
+                        return false;
                     else if ( !pms_is_member_of_plan( $subscription_plans ) && !in_array( 'all', $subscription_plans ) )
-                        return do_shortcode( $content );
+                        return true;
                     else 
-                        return $message;
+                        return false;
 
                 } else {
 
                     if( $args['restrict_free_trial'] == 'true' && pms_is_member_of_plan( $subscription_plans ) && pms_member_has_free_trial( $subscription_plans ) )
-                        return $message;
+                        return false;
                     else if( pms_is_member_of_plan( $subscription_plans ) || ( in_array( 'all', $subscription_plans) &&  pms_is_member() ) )
-                        return do_shortcode( $content );
+                        return true;
                     else
-                        return $message;
+                        return false;
 
                 }
 
             } else if( $args['display_to'] == 'not_subscribed' ){
 
                 if( !pms_is_member() )
-                    return do_shortcode( $content );
+                    return true;
                 else
-                    return $message;
+                    return false;
 
             } else if( $args['display_to'] == 'group_owner' && function_exists( 'pms_in_gm_is_group_owner' ) ){
 
@@ -825,23 +872,23 @@ Class PMS_Shortcodes {
                 }
 
                 if( $group_owner === true )
-                    return do_shortcode( $content );
+                    return true;
                 else
-                    return $message;
+                    return false;
 
             } else
-                return do_shortcode( $content );
+                return true;
 
         } else {
 
             if( $args['display_to'] == 'not_logged_in' )
-                return do_shortcode( $content );
+                return true;
 
             if( $args['display_to'] == 'not_subscribed' && $args['show_logged_out'] == 'true' )
-                return do_shortcode( $content );
+                return true;
 
             else
-                return $message;
+                return false;
 
         }
 

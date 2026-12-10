@@ -383,20 +383,20 @@ Class PMS_Billing_Details {
         // First Name
         $billing_details .= '<div class="cozmoslabs-form-field-wrapper">';
         $billing_details .= '<label class="cozmoslabs-form-field-label">'. esc_html__( 'Billing First Name' , 'paid-member-subscriptions' ) .'</label>';
-        $billing_details .= ( ! empty( $data['pms_billing_first_name'] ) ? '<span id="pms_billing_first_name">' . $data['pms_billing_first_name'] . '</span>' : '' ) . ' ';
+        $billing_details .= ( ! empty( $data['pms_billing_first_name'] ) ? '<span id="pms_billing_first_name">' . esc_html( $data['pms_billing_first_name'] ) . '</span>' : '' ) . ' ';
         $billing_details .= '</div>';
 
         // Last Name
         $billing_details .= '<div class="cozmoslabs-form-field-wrapper">';
         $billing_details .= '<label class="cozmoslabs-form-field-label">'. esc_html__( 'Billing Last Name' , 'paid-member-subscriptions' ) .'</label>';
-        $billing_details .= ( ! empty( $data['pms_billing_last_name'] ) ? '<span id="pms_billing_last_name">' . $data['pms_billing_last_name'] . '</span>' : '' );
+        $billing_details .= ( ! empty( $data['pms_billing_last_name'] ) ? '<span id="pms_billing_last_name">' . esc_html( $data['pms_billing_last_name'] ) . '</span>' : '' );
         $billing_details .= '</div>';
 
         // Email
         if( ! empty( $data['pms_billing_email'] ) ) {
             $billing_details .= '<div class="cozmoslabs-form-field-wrapper">';
             $billing_details .= '<label class="cozmoslabs-form-field-label">'. esc_html__( 'Billing Email' , 'paid-member-subscriptions' ) .'</label>';
-            $billing_details .= '<span id="pms_billing_email">' . $data['pms_billing_email'] . '</span>';
+            $billing_details .= '<span id="pms_billing_email">' . esc_html( $data['pms_billing_email'] ) . '</span>';
             $billing_details .= '</div>';
         }
 
@@ -404,7 +404,7 @@ Class PMS_Billing_Details {
         if( ! empty( $data['pms_billing_company'] ) ) {
             $billing_details .= '<div class="cozmoslabs-form-field-wrapper">';
             $billing_details .= '<label class="cozmoslabs-form-field-label">'. esc_html__( 'Billing Company' , 'paid-member-subscriptions' ) .'</label>';
-            $billing_details .= '<span id="pms_billing_company">' . $data['pms_billing_company'] . '</span>';
+            $billing_details .= '<span id="pms_billing_company">' . esc_html( $data['pms_billing_company'] ) . '</span>';
             $billing_details .= '</div>';
         }
 
@@ -413,7 +413,7 @@ Class PMS_Billing_Details {
         if( ! empty( $data['pms_billing_address'] ) ) {
             $billing_details .= '<div class="cozmoslabs-form-field-wrapper">';
             $billing_details .= '<label class="cozmoslabs-form-field-label">'. esc_html__( 'Billing Address' , 'paid-member-subscriptions' ) .'</label>';
-            $billing_details .= '<span id="pms_billing_address">' . $data['pms_billing_address'] . '</span>';
+            $billing_details .= '<span id="pms_billing_address">' . esc_html( $data['pms_billing_address'] ) . '</span>';
             $billing_details .= '</div>';
         }
 
@@ -421,7 +421,7 @@ Class PMS_Billing_Details {
         if( ! empty( $data['pms_billing_city'] ) ) {
             $billing_details .= '<div class="cozmoslabs-form-field-wrapper">';
             $billing_details .= '<label class="cozmoslabs-form-field-label">'. esc_html__( 'Billing City' , 'paid-member-subscriptions' ) .'</label>';
-            $billing_details .= '<span id="pms_billing_city">' . $data['pms_billing_city'] . '</span>';
+            $billing_details .= '<span id="pms_billing_city">' . esc_html( $data['pms_billing_city'] ) . '</span>';
             $billing_details .= '</div>';
         }
 
@@ -429,7 +429,7 @@ Class PMS_Billing_Details {
         if( ! empty( $data['pms_billing_zip'] ) ) {
             $billing_details .= '<div class="cozmoslabs-form-field-wrapper">';
             $billing_details .= '<label class="cozmoslabs-form-field-label">'. esc_html__( 'Billing Zip / Postal Code' , 'paid-member-subscriptions' ) .'</label>';
-            $billing_details .= '<span id="pms_billing_zip">' . $data['pms_billing_zip'] . '</span>';
+            $billing_details .= '<span id="pms_billing_zip">' . esc_html( $data['pms_billing_zip'] ) . '</span>';
             $billing_details .= '</div>';
         }
 

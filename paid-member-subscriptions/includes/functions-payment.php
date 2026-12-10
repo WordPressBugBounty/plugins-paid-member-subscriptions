@@ -1159,6 +1159,10 @@ function pms_add_retry_subscriptions_to_cron_query( $subscriptions, $args ){
     if( !isset( $args['cron_query'] ) )
         return $subscriptions;
 
+    // The retry list is not paged, so add it to the first page only. Adding it to every page keeps a paged caller from ever reaching an empty page.
+    if( !empty( $args['offset'] ) )
+        return $subscriptions;
+
     global $wpdb;
 
     $query = "SELECT DISTINCT member_subscription_id FROM {$wpdb->prefix}pms_member_subscriptionmeta WHERE meta_key = 'pms_retry_payment' AND meta_value = 'active'";

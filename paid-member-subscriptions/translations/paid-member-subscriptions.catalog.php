@@ -892,6 +892,7 @@
 <?php __("Tutor LMS Recommended", "paid-member-subscriptions"); ?>
 <?php __("Enable", "paid-member-subscriptions"); ?>
 <?php __("Highlight this Subscription Plan in the required plans list on the Course Page.", "paid-member-subscriptions"); ?>
+<?php __("You are not allowed to edit this course.", "paid-member-subscriptions"); ?>
 <?php __("Registration page is not correctly set or missing.", "paid-member-subscriptions"); ?>
 <?php __('Go to %1$s Settings -> General -> Membership Pages %2$s and select the required pages accordingly.', 'paid-member-subscriptions' ); ?>
 <?php __("Select Your Plan", "paid-member-subscriptions"); ?>
