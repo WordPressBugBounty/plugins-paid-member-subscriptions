@@ -55,6 +55,16 @@ class PMS_Admin_Support_Chat {
 	const LAST_VIEWED_META_KEY = 'pms_support_chat_last_viewed';
 
 	/**
+	 * User meta key set when the user hides the widget for good.
+	 */
+	const DISMISSED_META_KEY = 'pms_support_chat_dismissed';
+
+	/**
+	 * Misc settings key that hides the widget for every user.
+	 */
+	const DISABLE_SETTING_KEY = 'disable-support-chat';
+
+	/**
 	 * Class instance.
 	 *
 	 * @var PMS_Admin_Support_Chat|null
@@ -75,17 +85,26 @@ class PMS_Admin_Support_Chat {
 	}
 
 	/**
+	 * Whether this build ships the widget: PMS Free and Dev do, the paid editions do not.
+	 *
+	 * @return bool
+	 */
+	public static function is_available() {
+		return ! defined( 'PMS_PAID_PLUGIN_DIR' ) || ( defined( 'PAID_MEMBER_SUBSCRIPTIONS' ) && PAID_MEMBER_SUBSCRIPTIONS === 'Paid Member Subscriptions Dev' );
+	}
+
+	/**
 	 * Constructor.
 	 */
 	private function __construct() {
 
-		// only include the Support Chat in PMS Free version
-//		if ( defined( 'PMS_PAID_PLUGIN_DIR' ) ) {
-//			return;
-//		}
+		if ( ! self::is_available() ) {
+			return;
+		}
 
-		// include the Support Chat in PMS Free and Dev versions
-		if ( defined( 'PMS_PAID_PLUGIN_DIR' ) && ( ! defined( 'PAID_MEMBER_SUBSCRIPTIONS' ) || PAID_MEMBER_SUBSCRIPTIONS !== 'Paid Member Subscriptions Dev' ) ) {
+		$misc_settings = get_option( 'pms_misc_settings', array() );
+
+		if ( ! empty( $misc_settings[ self::DISABLE_SETTING_KEY ] ) ) {
 			return;
 		}
 
@@ -93,6 +112,7 @@ class PMS_Admin_Support_Chat {
 		add_action( 'admin_footer', array( $this, 'render_chat_widget' ) );
 		add_action( 'wp_ajax_pms_get_forum_posts', array( $this, 'ajax_get_forum_posts' ) );
 		add_action( 'wp_ajax_pms_mark_forum_posts_read', array( $this, 'ajax_mark_forum_posts_read' ) );
+		add_action( 'wp_ajax_pms_dismiss_support_chat', array( $this, 'ajax_dismiss_support_chat' ) );
 	}
 
 	/**
@@ -101,6 +121,10 @@ class PMS_Admin_Support_Chat {
 	 * @return bool
 	 */
 	private function should_show_widget() {
+		if ( get_user_meta( get_current_user_id(), self::DISMISSED_META_KEY, true ) ) {
+			return false;
+		}
+
 		return $this->is_paid_member_subscriptions_page();
 	}
 
@@ -303,6 +327,10 @@ class PMS_Admin_Support_Chat {
 						</svg>
 					</a>
 				</div>
+
+				<div class="pms-support-chat__dismiss">
+					<button type="button" class="pms-support-chat__dismiss-btn"><?php esc_html_e( "Don't show this again", 'paid-member-subscriptions' ); ?></button>
+				</div>
 			</div>
 		</div>
 		<?php
@@ -338,6 +366,18 @@ class PMS_Admin_Support_Chat {
 		}
 
 		update_user_meta( get_current_user_id(), self::LAST_VIEWED_META_KEY, time() );
+
+		wp_send_json_success();
+	}
+
+	/**
+	 * AJAX handler to hide the widget for the current user.
+	 */
+	public function ajax_dismiss_support_chat() {
+		check_ajax_referer( 'pms_support_chat', 'nonce' );
+
+		// No capability check: any user shown the widget may hide it for themselves.
+		update_user_meta( get_current_user_id(), self::DISMISSED_META_KEY, 1 );
 
 		wp_send_json_success();
 	}

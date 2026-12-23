@@ -585,10 +585,93 @@ jQuery( function($) {
             $(document).on( "wppb_msf_next_step", pmsHandleGatewaysDisplayRemove )
             $(document).on( "wppb_msf_next_step", pmsHandleGatewaysDisplayShow )
 
-            function pmsHandleGatewaysDisplayRemove( event = '' ) {
+            /**
+             * The selected plan of the first Subscription Plans field that Conditional Logic shows
+             */
+            function pmsWPPBFormActivePlan() {
 
-                if( $( '#pms-paygates-wrapper' ).is( ':hidden' ) )
-                    return
+                var $active_plan = $()
+
+                $('.wppb-subscription-plans').each( function (index, item) {
+
+                    var $checked = $('.pms-subscription-plan input[type=radio]:checked, .pms-subscription-plan input[type=hidden]', $(item))
+
+                    // hidden by Conditional Logic: emptied by the AJAX version, renamed by the regular one
+                    if ( $checked.length == 0 || $checked.attr('conditional-name') === 'subscription_plans' )
+                        return true
+
+                    $active_plan = $checked.first()
+
+                    return false
+
+                })
+
+                return $active_plan
+
+            }
+
+            function pmsWPPBFormHasPaidPlan() {
+
+                var $plan = pmsWPPBFormActivePlan()
+
+                // a free plan with a sign-up fee is paid now, the same check as on load
+                return $plan.length > 0 && ( ( $plan.data('price') && $plan.data('price') > 0 ) || $.pms_plan_has_signup_fee( $plan ) )
+
+            }
+
+            /**
+             * Runs the plan checks for the field Conditional Logic shows, the same way a click on its plan does.
+             * A field with a single plan has a hidden input that is never clicked, so the selected plan is set here.
+             */
+            function pmsWPPBFormShowGateways() {
+
+                $pms_checked_subscription = pmsWPPBFormActivePlan()
+
+                $('.pms-price-breakdown__holder').show()
+
+                // a click on a free plan can remove the gateways from the page, see $.pms_hide_payment_fields()
+                // a full discount removes them too, but then nothing is charged so they stay hidden
+                if ( $(paygate_selector).length == 0 && typeof $pms_form != 'undefined' && $pms_checked_subscription.data('is-full-discount') !== true )
+                    $.pms_show_payment_fields( $pms_form )
+
+                handle_auto_renew_field_display()
+                handle_payment_gateways_display()
+                handle_billing_fields_display()
+
+                var $selected_paygate = $( 'input[type=radio][name=pay_gate]:checked, input[type=hidden][name=pay_gate]' )
+
+                // PayPal Connect shows its button on the last Multi-Step step only, where it replaces the submit button
+                if ( !pmsWPPBFormOnLastStep() ){
+                    $( '.pms-paygate-extra-fields-paypal_connect' ).hide()
+                } else if ( $selected_paygate.val() == 'paypal_connect' && !$selected_paygate.is(':disabled') ){
+                    $( '.pms-paygate-extra-fields-paypal_connect' ).show()
+                    $( '.wppb-register-user .form-submit input[type="submit"], .wppb-register-user .form-submit button[type="submit"]' ).last().hide()
+                }
+
+            }
+
+            function pmsWPPBFormOnLastStep() {
+
+                var $steps = $( '.wppb-register-user .wppb-msf-step' )
+
+                return $steps.length == 0 || $steps.last().is( ':visible' )
+
+            }
+
+            /**
+             * PB fires its Conditional Logic events before it renames the field inputs, so those checks wait for it.
+             * Multi-Step Forms renames nothing, and its own PayPal Connect handler has to run after these.
+             */
+            function pmsWPPBRunAfterConditionalLogic( event, callback ) {
+
+                if ( event != '' && ( event.type == 'wppbRemoveRequiredAttributeEvent' || event.type == 'wppbAddRequiredAttributeEvent' ) )
+                    setTimeout( callback, 0 )
+                else
+                    callback()
+
+            }
+
+            function pmsHandleGatewaysDisplayRemove( event = '' ) {
 
                 if( event != '' ){
 
@@ -601,51 +684,45 @@ jQuery( function($) {
 
                 }
 
-                var visible_plans = false
+                pmsWPPBRunAfterConditionalLogic( event, function () {
 
-                $('.wppb-subscription-plans').each( function (index, item) {
+                    // plan radios share a name, so a plan checked in the hidden field leaves the visible one with none selected
+                    if( pmsWPPBFormActivePlan().length == 0 )
+                        pmsHandleDefaultWPPBFormSelectedPlanOnLoad()
 
-                    var only_free_plans = true
+                    if( pmsWPPBFormHasPaidPlan() === false ){
 
-                    var $checked = $('.pms-subscription-plan input[type=radio]:checked, .pms-subscription-plan input[type=hidden]', $(item))
+                        // PayPal Connect's Multi-Step handler runs after this one and reads the selected plan
+                        $pms_checked_subscription = pmsWPPBFormActivePlan()
 
-                    // Check if field is hidden via conditional logic
-                    if ( $checked.attr('conditional-name') === 'subscription_plans' ) {
-                        return false
+                        var $form = ( typeof element != 'undefined' && $(element).length > 0 ) ? $(element).closest( '.pms-form, .wppb-register-user' ) : $( '.wppb-register-user' )
+                        var $submit = $( 'input[type="submit"], button[type="submit"]', $form )
+
+                        // the form is already in its free state
+                        if( $( '#pms-paygates-wrapper' ).is( ':hidden' ) && $pms_gateways_not_available.is( ':hidden' ) && !$submit.is( ':hidden' ) && !$(pms_payment_buttons).is( ':disabled' ) )
+                            return
+
+                        $('#pms-paygates-wrapper').hide()
+                        $( paygate_selector ).attr( 'disabled', true )
+                        $( paygate_selector ).closest( 'label' ).hide()
+
+                        $('.pms-paygate-extra-fields').hide()
+                        $('.pms-billing-details').hide()
+                        $('.pms-section-billing-toggle').hide()
+
+                        $('.pms-price-breakdown__holder').hide()
+
+                        // a paid plan with no usable gateway shown before may have disabled the submit button
+                        $pms_gateways_not_available.hide()
+                        $(pms_payment_buttons).attr('disabled', false).removeClass('pms-submit-disabled')
+
+                        $submit.show()
+
+                    } else {
+                        pmsWPPBFormShowGateways()
                     }
 
-                    if ( ( $checked.data('price') && $checked.data('price') > 0 ) || $.pms_plan_has_signup_fee( $checked ) ) {
-                        only_free_plans = false
-                    }
-
-                    if ( only_free_plans )
-                        visible_plans = false
-                    else
-                        visible_plans = true
-
-                    return false
-
-                })
-
-                if( visible_plans === false ){
-
-                    $('#pms-paygates-wrapper').hide()
-                    $( paygate_selector ).attr( 'disabled', true )
-                    $( paygate_selector ).closest( 'label' ).hide()
-
-                    $('.pms-paygate-extra-fields').hide()
-                    $('.pms-billing-details').hide()
-                    $('.pms-section-billing-toggle').hide()
-
-                    $('.pms-price-breakdown__holder').hide()
-
-                    if(typeof element != 'undefined' && element.length > 0 ){
-                        $('input[type="submit"], button[type="submit"]', $(element).closest( '.pms-form, .wppb-register-user' ) ).show()
-                    }
-
-                } else {
-                    pmsHandleDefaultWPPBFormSelectedPlanOnLoad()
-                }
+                } )
 
             }
 
@@ -660,77 +737,43 @@ jQuery( function($) {
                     }
                 }
 
-                var visible_plans = false
+                pmsWPPBRunAfterConditionalLogic( event, function () {
 
-                $('.wppb-subscription-plans').each( function (index, item) {
+                    if ( pmsWPPBFormHasPaidPlan() === false ) {
 
-                    var only_free_plans = true
+                        $('#pms-paygates-wrapper').hide()
+                        $(paygate_selector).attr('disabled', true)
+                        $(paygate_selector).closest('label').hide()
 
-                    var $checked = $('.pms-subscription-plan input[type=radio]:checked, .pms-subscription-plan input[type=hidden]', $(item) )
+                        $('.pms-paygate-extra-fields').hide()
+                        $('.pms-billing-details').hide()
+                        $('.pms-section-billing-toggle').hide()
 
-                    // Check if field is hidden via conditional logic
-                    if ( $checked.attr('conditional-name') === 'subscription_plans' ) {
-                        return false
+                        $('.pms-price-breakdown__holder').hide()
+
+                        // PayPal Connect's Multi-Step handler runs after this one and reads the selected plan
+                        $pms_checked_subscription = pmsWPPBFormActivePlan()
+
+                        // a paid plan with no usable gateway shown before may have disabled the submit button
+                        $pms_gateways_not_available.hide()
+                        $(pms_payment_buttons).attr('disabled', false).removeClass('pms-submit-disabled')
+
+                        var $form = ( typeof element != 'undefined' && $(element).length > 0 ) ? $(element).closest( '.pms-form, .wppb-register-user' ) : $( '.wppb-register-user' )
+
+                        if( $form.length > 0 ){
+                            $( 'input[type="submit"], button[type="submit"]', $form ).show()
+                        }
+
+                    } else {
+
+                        pmsWPPBFormShowGateways()
                     }
 
-                    // a free plan with a sign-up fee is paid now, the same check as on load
-                    if ( ( $checked.data('price') && $checked.data('price') > 0 ) || $.pms_plan_has_signup_fee( $checked ) ) {
-                        only_free_plans = false
-                    }
-
-                    if ( only_free_plans )
-                        visible_plans = false
-                    else
-                        visible_plans = true
-
-                    return false
-
-                })
-
-                if ( visible_plans === false ) {
-
-                    $('#pms-paygates-wrapper').hide()
-                    $(paygate_selector).attr('disabled', true)
-                    $(paygate_selector).closest('label').hide()
-
-                    $('.pms-paygate-extra-fields').hide()
-                    $('.pms-billing-details').hide()
-                    $('.pms-section-billing-toggle').hide()
-
-                    $('.pms-price-breakdown__holder').hide()
-
-                    if(typeof element != 'undefined' && element.length > 0 ){
-                        $('input[type="submit"], button[type="submit"]', $(element).closest( '.pms-form, .wppb-register-user' ) ).show()
-                    }
-
-                } else {
-
-                    $('#pms-paygates-wrapper').show()
-                    $(paygate_selector).removeAttr('disabled')
-                    $(paygate_selector).closest('label').show()
-
-                    $('.pms-paygate-extra-fields').show()
-                    $('.pms-billing-details').attr('style', 'display: flex;');
-                    $('.pms-section-billing-toggle').show()
-
-                    $('.pms-price-breakdown__holder').show()
-
-                    // If PayPal Connect is selected, show the PayPal Connect extra fields
-                    if ( ( $( 'input[type=radio][name=pay_gate]:checked' ).val() == 'paypal_connect' || $('input[type=hidden][name=pay_gate]').val() == 'paypal_connect' ) && 
-                      ( !$( 'input[type=radio][name=pay_gate]:checked' ).is(':disabled') || !$('input[type=hidden][name=pay_gate]').is(':disabled') ) 
-                    ){
-                        $( '.pms-paygate-extra-fields-paypal_connect' ).show()
-                        $( '.wppb-register-user .form-submit input[type="submit"], .wppb-register-user.form-submit button[type="submit"]' ).last().hide()
-                    }
-
-                }
+                } )
 
             }
 
             function pmsHandleDefaultWPPBFormSelectedPlanOnLoad() {
-
-                if( !( jQuery( '#wppb-register-user' ).length > 0 ) )
-                    return
 
                 // 2 or more plans in the form
                 if( !( jQuery( '.wppb-subscription-plans').length > 1 ) )

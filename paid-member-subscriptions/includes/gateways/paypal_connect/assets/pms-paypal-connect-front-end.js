@@ -697,22 +697,21 @@ jQuery(function ($) {
 
     function pms_ppcp_maybe_show_paypal_subscribe_button(){
 
-        if ( ( $( 'input[type=radio][name=pay_gate]:checked' ).val() == 'paypal_connect' || $('input[type=hidden][name=pay_gate]').val() == 'paypal_connect' ) && 
-            ( !$( 'input[type=radio][name=pay_gate]:checked' ).is(':disabled') || !$('input[type=hidden][name=pay_gate]').is(':disabled') ) 
-        ){
+        let $pms_selected_paygate = $( 'input[type=radio][name=pay_gate]:checked' ).length > 0 ? $( 'input[type=radio][name=pay_gate]:checked' ) : $( 'input[type=hidden][name=pay_gate]' )
 
-            let $pms_selected_paygate = $( 'input[type=radio][name=pay_gate]:checked' ).length > 0 ? $( 'input[type=radio][name=pay_gate]:checked' ) : $( 'input[type=hidden][name=pay_gate]' )
+        if ( $pms_selected_paygate.val() == 'paypal_connect' ){
 
             // Also verify that the selected plan is not free
             // A checkout that charges nothing now but bills later (100% first payment discount, Pro-Rate free period) still needs the button, so the payer can save PayPal for those payments
-            // - a free plan with a sign-up fee needs the button too, unless the gateways are disabled because nothing is charged
-            if( $pms_checked_subscription.data('price') > 0 || ( ( $.pms_plan_has_signup_fee( $pms_checked_subscription ) || $.pms_checkout_is_setup_intents() ) && !$pms_selected_paygate.is(':disabled') ) ){
+            // - a free plan with a sign-up fee needs the button too
+            // PayPal is disabled when nothing is charged or when it can't take the plan, so the submit button is restored instead
+            if( !$pms_selected_paygate.is(':disabled') && ( $pms_checked_subscription.data('price') > 0 || $.pms_plan_has_signup_fee( $pms_checked_subscription ) || $.pms_checkout_is_setup_intents() ) ){
 
                 let show_button = true
 
-                if( jQuery('.wppb-register-user .form-submit input[type="submit"], .wppb-register-user.form-submit button[type="submit"]').length > 0 ){
+                if( jQuery('.wppb-register-user .form-submit input[type="submit"], .wppb-register-user .form-submit button[type="submit"]').length > 0 ){
                     
-                    let wppb_form = jQuery('.wppb-register-user .form-submit input[type="submit"], .wppb-register-user.form-submit button[type="submit"]').closest('.wppb-register-user')
+                    let wppb_form = jQuery('.wppb-register-user .form-submit input[type="submit"], .wppb-register-user .form-submit button[type="submit"]').closest('.wppb-register-user')
 
                     // If Multi-Step Forms is enabled, we only need to show the button on the last step
                     if( jQuery( '.wppb-msf-step', wppb_form ).length > 0 ){
@@ -732,13 +731,13 @@ jQuery(function ($) {
                 
                 if( show_button ) {
                     $( '.pms-paygate-extra-fields-paypal_connect' ).show()
-                    $( '.pms-form input[type="submit"]:not([name="pms_redirect_back"]):not([id="pms-apply-discount"]), .pms-form button[type="submit"], .wppb-register-user .form-submit input[type="submit"], .wppb-register-user.form-submit button[type="submit"]' ).last().hide()
+                    $( '.pms-form input[type="submit"]:not([name="pms_redirect_back"]):not([id="pms-apply-discount"]), .pms-form button[type="submit"], .wppb-register-user .form-submit input[type="submit"], .wppb-register-user .form-submit button[type="submit"]' ).last().hide()
                 }
                 
             } else {
 
                 $( '.pms-paygate-extra-fields-paypal_connect' ).hide()
-                $( '.pms-form input[type="submit"]:not([name="pms_redirect_back"]):not([id="pms-apply-discount"]), .pms-form button[type="submit"], .wppb-register-user .form-submit input[type="submit"], .wppb-register-user.form-submit button[type="submit"]' ).last().show()
+                $( '.pms-form input[type="submit"]:not([name="pms_redirect_back"]):not([id="pms-apply-discount"]), .pms-form button[type="submit"], .wppb-register-user .form-submit input[type="submit"], .wppb-register-user .form-submit button[type="submit"]' ).last().show()
 
             }
         }

@@ -383,6 +383,28 @@
     background: #f7fafc;
 }
 
+.pms-support-chat__dismiss {
+    flex-shrink: 0;
+    padding: 0 16px 12px;
+    background: #f7fafc;
+    text-align: center;
+}
+
+.pms-support-chat__dismiss-btn {
+    padding: 2px 4px;
+    border: none;
+    background: none;
+    color: var(--pms-chat-text-muted);
+    font-size: 12px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.pms-support-chat__dismiss-btn:hover,
+.pms-support-chat__dismiss-btn:focus {
+    color: var(--pms-chat-text);
+}
+
 .pms-support-chat__btn {
     display: flex;
     flex: 1;

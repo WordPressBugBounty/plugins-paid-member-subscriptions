@@ -119,6 +119,21 @@ if ( ! defined( 'ABSPATH' ) ) exit;
                 </div>
             </div>
 
+            <?php if ( class_exists( 'PMS_Admin_Support_Chat' ) && PMS_Admin_Support_Chat::is_available() ) : ?>
+                <div class="cozmoslabs-form-field-wrapper cozmoslabs-toggle-switch">
+                    <label class="cozmoslabs-form-field-label" for="disable-support-chat"><?php esc_html_e( 'Support Widget' , 'paid-member-subscriptions' ) ?></label>
+
+                    <div class="cozmoslabs-toggle-container">
+                        <input type="checkbox" id="disable-support-chat" name="pms_misc_settings[disable-support-chat]" value="1" <?php echo ( isset( $this->options['disable-support-chat'] ) ? 'checked' : '' ); ?> />
+                        <label class="cozmoslabs-toggle-track" for="disable-support-chat"></label>
+                    </div>
+
+                    <div class="cozmoslabs-toggle-description">
+                        <label for="disable-support-chat" class="cozmoslabs-description"><?php esc_html_e( 'Hide the Need Help support widget from the plugin admin pages for all users.', 'paid-member-subscriptions' ); ?></label>
+                    </div>
+                </div>
+            <?php endif; ?>
+
             <div class="cozmoslabs-form-field-wrapper cozmoslabs-toggle-switch">
                 <label class="cozmoslabs-form-field-label" for="honeypot-field"><?php esc_html_e( 'Honeypot Field' , 'paid-member-subscriptions' ) ?></label>
 

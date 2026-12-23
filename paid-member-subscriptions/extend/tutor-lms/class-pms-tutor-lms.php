@@ -1050,13 +1050,13 @@ class PMS_IN_TutorLMS {
         $course_subscription_plans = get_post_meta( $course_id, 'pms-content-restrict-subscription-plan' );
         $subscribe_box = false;
 
-        if ( !empty( $course_subscription_plans ) && is_user_logged_in() ) {
+        if ( ( !empty( $course_subscription_plans ) || !empty( $all_subscription_plans ) ) && is_user_logged_in() ) {
 
             if ( ( $all_subscription_plans === 'all' && !pms_is_member( $user_id ) ) || ( $all_subscription_plans !== 'all' && !pms_is_member( $user_id, $course_subscription_plans ) ) )
                 $subscribe_box = true;
 
         }
-        elseif ( ( !empty( $user_status ) && $user_status == 'loggedin' ) || !empty( $course_subscription_plans ) ) {
+        elseif ( ( !empty( $user_status ) && $user_status == 'loggedin' ) || !empty( $course_subscription_plans ) || !empty( $all_subscription_plans ) ) {
 
             // show the Subscribe Box if the user is not logged in
             $subscribe_box = !is_user_logged_in();

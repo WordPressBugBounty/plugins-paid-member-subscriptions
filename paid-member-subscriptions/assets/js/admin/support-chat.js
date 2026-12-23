@@ -29,6 +29,7 @@
         var loadingContainer = widget.querySelector('.pms-support-chat__loading');
         var sectionLabel = widget.querySelector('.pms-support-chat__section-label');
         var badge = widget.querySelector('.pms-support-chat__badge');
+        var dismissBtn = widget.querySelector('.pms-support-chat__dismiss-btn');
 
         widget.querySelector('.pms-support-chat__title').textContent = strings.title;
         widget.querySelector('.pms-support-chat__subtitle').textContent = strings.subtitle;
@@ -79,6 +80,23 @@
             e.stopPropagation();
             isOpen = false;
             widget.classList.remove('pms-support-chat--open');
+        });
+
+        dismissBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            isOpen = false;
+            widget.remove();
+
+            var formData = new FormData();
+            formData.append('action', 'pms_dismiss_support_chat');
+            formData.append('nonce', config.nonce);
+
+            fetch(config.ajaxUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                body: formData,
+                keepalive: true
+            });
         });
 
         document.addEventListener('click', function(e) {

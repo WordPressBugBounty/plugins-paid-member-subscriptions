@@ -5,7 +5,7 @@ Tags: membership, paid membership, subscription, content restriction, membership
 Requires at least: 3.1
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.1.7
+Stable tag: 3.1.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -282,19 +282,14 @@ Please report security bugs found in the source code of the Paid Member Subscrip
 15. Available Add-ons for extending your membership site
 
 == Changelog ==
-= 3.1.7 =
-* Security: Content Restriction - Blocks restricted with the Content Restriction panel no longer run shortcodes from text that visitors write, such as comment author names. Thanks to Santh and the Patchstack team for the report
-* Security: Content Restriction - The REST API no longer returns the file URL, file name, title or slug of a restricted attachment to visitors without access. Thanks to Kang MinSeok (AhnLab) and the Patchstack team for the report
-* Security: The Login, Account and Register blocks no longer run shortcodes from the redirect_to parameter or from posted form fields. Thanks to Trash and the Patchstack team for the report
-* Security: WooCommerce - Billing details synced from WooCommerce are sanitized when saved and escaped on the Edit Member page. Thanks to AndrewN and the Patchstack team for the report
-* Security: Content Restriction - Restriction messages, the restricted post preview and the Tutor LMS course message no longer run shortcodes again on content that is already rendered
-* Security: Content Restriction - The Content Restriction Start and End blocks also restrict content in synced patterns, templates and template parts
-* Security: Tutor LMS - Saving a course's content restriction requires permission to edit that course. Thanks to Ankesh Singh for this report
-* Misc: Stripe Connect - New pms_stripe_connect_payment_element_options filter that can be used to pass extra options to the Payment Element
-* Fix: Discount Codes - A code is counted once per Stripe Connect checkout, whichever of the page, the return or the webhook completes it
-* Fix: Discount Codes - The per-user limit counts uses whatever letter case the buyer types the code in
-* Fix: Content Restriction - The restricted post preview shows the post's manual excerpt again
-* Fix: Renewals - The hourly renewal run finishes when many subscriptions are waiting for a payment retry
-* Fix: The support chat button on admin pages fits phone and tablet screens
+= 3.1.8 =
+* Security: Content Restriction - Content restricted to All Subscription Plans while no plan was active is restricted again for logged-out visitors, including categories, the LearnDash course archive and Tutor LMS courses. Thanks to Hishashi27 and the Patchstack team for the report
+* Security: Content Restriction - Restricted attachment pages no longer show the attachment's title
+* Security: Subscription Plans - Plan descriptions are sanitized when they are displayed, so they can no longer run scripts on the register and account forms. Thanks to Wordfence for the report
+* Misc: Added a "Don't show this again" option to the support widget, and a setting under Misc to hide it for all users
+* Misc: reCAPTCHA - The error shown when reCAPTCHA cannot load now suggests checking cookie settings and browser extensions
+* Fix: WooCommerce - Members of plans created after a product was saved can buy products restricted to All Subscription Plans
+* Fix: Profile Builder - Improve payment gateway display on the Profile Builder form. Fix some edge cases
+* Fix: PayPal Connect - The PayPal button no longer shows when no payment gateway can be used for the selected plan
 
 [Click Here](https://www.cozmoslabs.com/docs/paid-member-subscriptions/free-changelog/?utm_source=wp.org&utm_medium=pms-description-page&utm_campaign=PMSFree) to view the full changelog.

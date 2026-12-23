@@ -340,7 +340,7 @@ function pms_is_term_restricted( $term = null ) {
             return true;
         }
 
-    } elseif ( ( ! empty( $user_status ) && $user_status == 'loggedin' ) || ! empty( $term_subscription_plans ) ) {
+    } elseif ( ( ! empty( $user_status ) && $user_status == 'loggedin' ) || ! empty( $term_subscription_plans ) || ! empty( $all_subscription_plans ) ) {
 
         if ( ! is_user_logged_in() ) {
             $pms_is_term_restricted_arr[ $term->term_id ] = true;
@@ -1995,12 +1995,18 @@ if( !isset( $settings['pms_includeRestrictedPosts'] ) || $settings['pms_includeR
     add_action( 'pre_get_posts', 'pmsc_exclude_post_from_query', 40 );
     function pmsc_exclude_post_from_query( $query ) {
 
+        global $pms_latest_posts_query_pending;
+
+        // Only the first query of a Latest Posts render lists its posts. Later ones come from the posts it renders.
+        $is_latest_posts_query          = ! empty( $pms_latest_posts_query_pending );
+        $pms_latest_posts_query_pending = false;
+
         // WordPress searches for any term with a length, "0" included.
         $search          = $query->get( 's' );
         $has_search_term = is_scalar( $search ) && strlen( (string) $search ) > 0;
 
         // A search term on a singular request turns its 404 into an answer about the post's content.
-        if( !function_exists( 'pms_is_post_restricted' ) || is_admin() || ( is_singular() && ! $has_search_term ) )
+        if( !function_exists( 'pms_is_post_restricted' ) || is_admin() || ( is_singular() && ! $has_search_term && ! $is_latest_posts_query ) )
             return;
         
         if( isset( $query->query_vars['wc_query'] ) && $query->query_vars['wc_query'] == 'product_query' )
@@ -2010,7 +2016,7 @@ if( !isset( $settings['pms_includeRestrictedPosts'] ) || $settings['pms_includeR
         if( ! $has_search_term && ( isset( $query->query_vars['um_action'] ) || isset( $query->query_vars['um_user'] ) ) )
             return;
 
-        if( $query->is_main_query() || ( $query->is_search() && isset( $query->query_vars ) && isset( $query->query_vars['s'] ) ) ) {
+        if( $is_latest_posts_query || $query->is_main_query() || ( $query->is_search() && isset( $query->query_vars ) && isset( $query->query_vars['s'] ) ) ) {
 
             $previous_restricted_ids = $query->get( 'post__not_in' );
             if ( ! is_array( $previous_restricted_ids ) ) {

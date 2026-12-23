@@ -6,7 +6,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-10 08:05+0000\n"
+"POT-Creation-Date: 2026-12-23 08:07+0000\n"
 "X-Poedit-Basepath: ..\n"
 "X-Poedit-KeywordsList: __;_e;_ex:1,2c;_n:1,2;_n_noop:1,2;_nx:1,2,4c;_nx_noop:1,2,3c;_x:1,2c;esc_attr__;esc_attr_e;esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c\n"
 "X-Poedit-SearchPath-0: .\n"
@@ -577,7 +577,7 @@ msgstr ""
 msgid "abandoned"
 msgstr ""
 
-#: includes/class-merge-tags.php:264, includes/class-merge-tags.php:474, includes/functions-content-filtering.php:888, extend/profile-builder/functions-filters.php:213, extend/profile-builder/functions-filters.php:199, includes/admin/class-admin-member-subscription-list-table.php:295, includes/admin/class-admin-members-list-table.php:579, includes/admin/class-admin-subscriptions-list-table.php:727, includes/views/shortcodes/view-shortcode-account-subscription-details.php:72, includes/views/shortcodes/view-shortcode-account.php:43, add-ons-pro/group-memberships/includes/views/view-shortcode-account-subscriptions-row.php:75
+#: includes/class-merge-tags.php:264, includes/class-merge-tags.php:474, includes/functions-content-filtering.php:1031, extend/profile-builder/functions-filters.php:213, extend/profile-builder/functions-filters.php:199, includes/admin/class-admin-member-subscription-list-table.php:295, includes/admin/class-admin-members-list-table.php:579, includes/admin/class-admin-subscriptions-list-table.php:727, includes/views/shortcodes/view-shortcode-account-subscription-details.php:72, includes/views/shortcodes/view-shortcode-account.php:43, add-ons-pro/group-memberships/includes/views/view-shortcode-account-subscriptions-row.php:75
 msgid "Unlimited"
 msgstr ""
 
@@ -761,7 +761,7 @@ msgstr ""
 msgid "You are already logged in."
 msgstr ""
 
-#: includes/deprecated-functions.php:22, includes/functions-member-subscriptions.php:293, extend/woocommerce/woocommerce-integration.php:130, includes/admin/class-admin-members-add-new-bulk-list-table.php:169, includes/admin/class-admin-subscription-plans.php:770, includes/admin/class-admin-subscriptions-list-table.php:157, includes/admin/functions-admin.php:32, add-ons-basic/email-reminders/includes/class-admin-email-reminders.php:223, add-ons-pro/content-dripping/includes/class-admin-content-dripping.php:288, includes/admin/views/view-page-export.php:68, includes/admin/views/view-page-members-add-new-edit-subscription.php:566, includes/admin/views/view-page-settings-misc.php:490, includes/features/discount-codes/includes/class-admin-discount-codes.php:267, includes/gateways/paypal_connect/admin/functions-admin-filters.php:124, includes/gateways/paypal_connect/admin/functions-admin-filters.php:148, extend/woocommerce/includes/admin/meta-boxes/class-meta-box-product-membership-discounts.php:44, extend/woocommerce/includes/admin/meta-boxes/class-meta-box-product-membership-discounts.php:124, extend/woocommerce/includes/admin/meta-boxes/class-meta-box-subscription-plan-product-discounts.php:148
+#: includes/deprecated-functions.php:22, includes/functions-member-subscriptions.php:293, extend/woocommerce/woocommerce-integration.php:130, includes/admin/class-admin-members-add-new-bulk-list-table.php:169, includes/admin/class-admin-subscription-plans.php:770, includes/admin/class-admin-subscriptions-list-table.php:157, includes/admin/functions-admin.php:32, add-ons-basic/email-reminders/includes/class-admin-email-reminders.php:223, add-ons-pro/content-dripping/includes/class-admin-content-dripping.php:288, includes/admin/views/view-page-export.php:68, includes/admin/views/view-page-members-add-new-edit-subscription.php:566, includes/admin/views/view-page-settings-misc.php:505, includes/features/discount-codes/includes/class-admin-discount-codes.php:267, includes/gateways/paypal_connect/admin/functions-admin-filters.php:124, includes/gateways/paypal_connect/admin/functions-admin-filters.php:148, extend/woocommerce/includes/admin/meta-boxes/class-meta-box-product-membership-discounts.php:44, extend/woocommerce/includes/admin/meta-boxes/class-meta-box-product-membership-discounts.php:124, extend/woocommerce/includes/admin/meta-boxes/class-meta-box-subscription-plan-product-discounts.php:148
 msgid "Active"
 msgstr ""
 
@@ -769,7 +769,7 @@ msgstr ""
 msgid "Canceled"
 msgstr ""
 
-#: includes/deprecated-functions.php:24, includes/functions-member-subscriptions.php:295, includes/admin/class-admin-members-add-new-bulk-list-table.php:171, includes/admin/class-admin-subscriptions-list-table.php:159, includes/admin/views/view-page-export.php:70, includes/admin/views/view-page-settings-misc.php:489, includes/features/discount-codes/includes/class-admin-discount-codes.php:269
+#: includes/deprecated-functions.php:24, includes/functions-member-subscriptions.php:295, includes/admin/class-admin-members-add-new-bulk-list-table.php:171, includes/admin/class-admin-subscriptions-list-table.php:159, includes/admin/views/view-page-export.php:70, includes/admin/views/view-page-settings-misc.php:504, includes/features/discount-codes/includes/class-admin-discount-codes.php:269
 msgid "Expired"
 msgstr ""
 
@@ -865,83 +865,83 @@ msgstr ""
 msgid "Total"
 msgstr ""
 
-#: includes/functions-content-filtering.php:329
+#: includes/functions-content-filtering.php:355
 msgid "&hellip;"
 msgstr ""
 
-#: includes/functions-content-filtering.php:551
+#: includes/functions-content-filtering.php:694
 msgid "Something went wrong while trying to process the payment."
 msgstr ""
 
-#: includes/functions-content-filtering.php:611, includes/gateways/stripe/functions-filters.php:257
+#: includes/functions-content-filtering.php:754, includes/gateways/stripe/functions-filters.php:257
 msgid "Please try again."
 msgstr ""
 
-#: includes/functions-content-filtering.php:609, includes/functions-content-filtering.php:607
+#: includes/functions-content-filtering.php:752, includes/functions-content-filtering.php:750
 msgid "Please %sclick here%s to try again."
 msgstr ""
 
-#: includes/functions-content-filtering.php:598
+#: includes/functions-content-filtering.php:741
 msgid "You were logged in, please try again."
 msgstr ""
 
-#: includes/functions-content-filtering.php:595, includes/functions-content-filtering.php:593
+#: includes/functions-content-filtering.php:738, includes/functions-content-filtering.php:736
 msgid "You were logged in, please %sclick here%s to try again."
 msgstr ""
 
-#: includes/functions-content-filtering.php:575
+#: includes/functions-content-filtering.php:718
 msgid "Your account has been created, so please %slog in%s and retry the payment."
 msgstr ""
 
-#: includes/functions-content-filtering.php:680, includes/views/actions/view-actions-account-change-subscription-form.php:53
+#: includes/functions-content-filtering.php:823, includes/views/actions/view-actions-account-change-subscription-form.php:53
 msgid "Upgrade %s to:"
 msgstr ""
 
-#: includes/functions-content-filtering.php:678, includes/views/actions/view-actions-account-change-subscription-form.php:51
+#: includes/functions-content-filtering.php:821, includes/views/actions/view-actions-account-change-subscription-form.php:51
 msgid "Upgrade %1$s to %2$s"
 msgstr ""
 
-#: includes/functions-content-filtering.php:698, add-ons-basic/form-designs/form-designs.php:374, add-ons-basic/navigation-menu-filtering/includes/class-nav-menu-filtering.php:289, includes/views/actions/view-actions-account-change-subscription-form.php:136
+#: includes/functions-content-filtering.php:841, add-ons-basic/form-designs/form-designs.php:374, add-ons-basic/navigation-menu-filtering/includes/class-nav-menu-filtering.php:289, includes/views/actions/view-actions-account-change-subscription-form.php:136
 msgid "Upgrade Subscription"
 msgstr ""
 
-#: includes/functions-content-filtering.php:699, includes/functions-content-filtering.php:959, includes/functions-content-filtering.php:1011, includes/functions-content-filtering.php:1077, add-ons-pro/pause-subscriptions/includes/class-pause-subscriptions.php:293, add-ons-pro/pause-subscriptions/includes/functions.php:83, includes/views/actions/view-actions-account-change-subscription-form.php:144, includes/views/actions/view-actions-account-renew-subscription-form.php:42, includes/views/actions/view-actions-account-retry-payment-subscription-form.php:40
+#: includes/functions-content-filtering.php:842, includes/functions-content-filtering.php:1102, includes/functions-content-filtering.php:1154, includes/functions-content-filtering.php:1220, add-ons-pro/pause-subscriptions/includes/class-pause-subscriptions.php:293, add-ons-pro/pause-subscriptions/includes/functions.php:83, includes/views/actions/view-actions-account-change-subscription-form.php:144, includes/views/actions/view-actions-account-renew-subscription-form.php:42, includes/views/actions/view-actions-account-retry-payment-subscription-form.php:40
 msgid "Go back"
 msgstr ""
 
-#: includes/functions-content-filtering.php:949
+#: includes/functions-content-filtering.php:1092
 msgid "Are you sure you want to cancel your %s subscription? No further payments will be made for this subscription and it will expire."
 msgstr ""
 
-#: includes/functions-content-filtering.php:958, add-ons-pro/pause-subscriptions/includes/class-pause-subscriptions.php:292, add-ons-pro/pause-subscriptions/includes/functions.php:82
+#: includes/functions-content-filtering.php:1101, add-ons-pro/pause-subscriptions/includes/class-pause-subscriptions.php:292, add-ons-pro/pause-subscriptions/includes/functions.php:82
 msgid "Confirm"
 msgstr ""
 
-#: includes/functions-content-filtering.php:1001
+#: includes/functions-content-filtering.php:1144
 msgid "Are you sure you want to abandon your %s subscription? This subscription will be removed completely from your account."
 msgstr ""
 
-#: includes/functions-content-filtering.php:1010, add-ons-basic/navigation-menu-filtering/includes/class-nav-menu-filtering.php:286
+#: includes/functions-content-filtering.php:1153, add-ons-basic/navigation-menu-filtering/includes/class-nav-menu-filtering.php:286
 msgid "Abandon Subscription"
 msgstr ""
 
-#: includes/functions-content-filtering.php:1060
+#: includes/functions-content-filtering.php:1203
 msgid "Update recurring payment details for the %s subscription that will renew on %s."
 msgstr ""
 
-#: includes/functions-content-filtering.php:1076
+#: includes/functions-content-filtering.php:1219
 msgid "Update payment method"
 msgstr ""
 
-#: includes/functions-content-filtering.php:1179
+#: includes/functions-content-filtering.php:1322
 msgid "You must be logged in to view the comments."
 msgstr ""
 
-#: includes/functions-content-filtering.php:1177
+#: includes/functions-content-filtering.php:1320
 msgid "Comments are restricted for your membership level."
 msgstr ""
 
-#: includes/functions-content-filtering.php:1240
+#: includes/functions-content-filtering.php:1383
 msgid "Sorry, you are not allowed to read this comment."
 msgstr ""
 
@@ -2863,7 +2863,7 @@ msgstr ""
 msgid "Settings -> Misc -> Others"
 msgstr ""
 
-#: includes/functions-plugin-scheduled-payments.php:673, includes/admin/views/view-page-settings-misc.php:299
+#: includes/functions-plugin-scheduled-payments.php:673, includes/admin/views/view-page-settings-misc.php:314
 msgid "Reset cron jobs"
 msgstr ""
 
@@ -5393,87 +5393,91 @@ msgstr ""
 msgid "Please select at least one subscription."
 msgstr ""
 
-#: includes/admin/class-admin-support-chat.php:204, includes/admin/class-admin-support-chat.php:245, includes/admin/functions-admin.php:1418
+#: includes/admin/class-admin-support-chat.php:228, includes/admin/class-admin-support-chat.php:269, includes/admin/functions-admin.php:1418
 msgid "Need Help?"
 msgstr ""
 
-#: includes/admin/class-admin-support-chat.php:205
+#: includes/admin/class-admin-support-chat.php:229
 msgid "Recent community discussions"
 msgstr ""
 
-#: includes/admin/class-admin-support-chat.php:206
+#: includes/admin/class-admin-support-chat.php:230
 msgid "Loading..."
 msgstr ""
 
-#: includes/admin/class-admin-support-chat.php:207
+#: includes/admin/class-admin-support-chat.php:231
 msgid "Unable to load forum posts"
 msgstr ""
 
-#: includes/admin/class-admin-support-chat.php:208
+#: includes/admin/class-admin-support-chat.php:232
 msgid "Ask a Question"
 msgstr ""
 
-#: includes/admin/class-admin-support-chat.php:209
+#: includes/admin/class-admin-support-chat.php:233
 msgid "View All Topics"
 msgstr ""
 
-#: includes/admin/class-admin-support-chat.php:210
+#: includes/admin/class-admin-support-chat.php:234
 msgid "by"
 msgstr ""
 
-#: includes/admin/class-admin-support-chat.php:211
+#: includes/admin/class-admin-support-chat.php:235
 msgid "Have a question?"
 msgstr ""
 
-#: includes/admin/class-admin-support-chat.php:212
+#: includes/admin/class-admin-support-chat.php:236
 msgid "Get help directly from the plugin developers, suggest improvements, or share your feedback!"
 msgstr ""
 
-#: includes/admin/class-admin-support-chat.php:213
+#: includes/admin/class-admin-support-chat.php:237
 msgid "Tip for faster help:"
 msgstr ""
 
-#: includes/admin/class-admin-support-chat.php:214
+#: includes/admin/class-admin-support-chat.php:238
 msgid "Include what you tried, what you expected, and what happened. Screenshots help!"
 msgstr ""
 
-#: includes/admin/class-admin-support-chat.php:229
+#: includes/admin/class-admin-support-chat.php:253
 msgid "Toggle support chat"
 msgstr ""
 
-#: includes/admin/class-admin-support-chat.php:246
+#: includes/admin/class-admin-support-chat.php:270
 msgid "Ask the community"
 msgstr ""
 
-#: includes/admin/class-admin-support-chat.php:263
+#: includes/admin/class-admin-support-chat.php:287
 msgid "Close"
 msgstr ""
 
-#: includes/admin/class-admin-support-chat.php:318, includes/admin/class-admin-support-chat.php:337
+#: includes/admin/class-admin-support-chat.php:332
+msgid "Don't show this again"
+msgstr ""
+
+#: includes/admin/class-admin-support-chat.php:346, includes/admin/class-admin-support-chat.php:365
 msgid "Unauthorized"
 msgstr ""
 
-#: includes/admin/class-admin-support-chat.php:372
+#: includes/admin/class-admin-support-chat.php:412
 msgid "Empty feed response"
 msgstr ""
 
-#: includes/admin/class-admin-support-chat.php:380
+#: includes/admin/class-admin-support-chat.php:420
 msgid "Unable to parse feed"
 msgstr ""
 
-#: includes/admin/class-admin-support-chat.php:436
+#: includes/admin/class-admin-support-chat.php:476
 msgid "Just now"
 msgstr ""
 
 #. translators: %d: number of hours
-#: includes/admin/class-admin-support-chat.php:441
+#: includes/admin/class-admin-support-chat.php:481
 msgid "%d hour ago"
 msgid_plural "%d hours ago"
 msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of days
-#: includes/admin/class-admin-support-chat.php:451
+#: includes/admin/class-admin-support-chat.php:491
 msgid "%d day ago"
 msgid_plural "%d days ago"
 msgstr[0] ""
@@ -5786,7 +5790,7 @@ msgstr ""
 msgid "Refund Payment"
 msgstr ""
 
-#: includes/admin/functions-admin.php:1096, add-ons-basic/navigation-menu-filtering/includes/class-pms_walker_nav_menu.php:228, includes/admin/views/view-page-import.php:134, includes/admin/views/view-page-settings-misc.php:441, includes/admin/views/view-page-uninstall.php:46, includes/admin/views/view-page-uninstall.php:65, includes/views/shortcodes/view-shortcode-account-subscription-details.php:264, includes/views/shortcodes/view-shortcode-account-subscription-details.php:262, add-ons-pro/group-memberships/includes/views/view-shortcode-account-subscriptions-row.php:237, add-ons-pro/group-memberships/includes/views/view-shortcode-account-subscriptions-row.php:235, includes/libraries/action-scheduler/classes/ActionScheduler_ListTable.php:133, add-ons-pro/email-marketing/libraries/action-scheduler/classes/ActionScheduler_ListTable.php:133
+#: includes/admin/functions-admin.php:1096, add-ons-basic/navigation-menu-filtering/includes/class-pms_walker_nav_menu.php:228, includes/admin/views/view-page-import.php:134, includes/admin/views/view-page-settings-misc.php:456, includes/admin/views/view-page-uninstall.php:46, includes/admin/views/view-page-uninstall.php:65, includes/views/shortcodes/view-shortcode-account-subscription-details.php:264, includes/views/shortcodes/view-shortcode-account-subscription-details.php:262, add-ons-pro/group-memberships/includes/views/view-shortcode-account-subscriptions-row.php:237, add-ons-pro/group-memberships/includes/views/view-shortcode-account-subscriptions-row.php:235, includes/libraries/action-scheduler/classes/ActionScheduler_ListTable.php:133, add-ons-pro/email-marketing/libraries/action-scheduler/classes/ActionScheduler_ListTable.php:133
 msgid "Cancel"
 msgstr ""
 
@@ -8390,7 +8394,7 @@ msgstr ""
 msgid "Enabled"
 msgstr ""
 
-#: add-ons-pro/pause-subscriptions/includes/class-pause-subscriptions.php:131, includes/admin/views/view-page-settings-misc.php:212, includes/gateways/paypal_connect/admin/functions-admin-filters.php:167
+#: add-ons-pro/pause-subscriptions/includes/class-pause-subscriptions.php:131, includes/admin/views/view-page-settings-misc.php:227, includes/gateways/paypal_connect/admin/functions-admin-filters.php:167
 msgid "Disabled"
 msgstr ""
 
@@ -9302,15 +9306,15 @@ msgstr ""
 msgid "Very Weak"
 msgstr ""
 
-#: includes/admin/advanced-settings/functions-password-strength.php:74, includes/admin/advanced-settings/functions-password-strength.php:109, includes/admin/views/view-page-settings-misc.php:214
+#: includes/admin/advanced-settings/functions-password-strength.php:74, includes/admin/advanced-settings/functions-password-strength.php:109, includes/admin/views/view-page-settings-misc.php:229
 msgid "Weak"
 msgstr ""
 
-#: includes/admin/advanced-settings/functions-password-strength.php:74, includes/admin/advanced-settings/functions-password-strength.php:109, includes/admin/views/view-page-settings-misc.php:215
+#: includes/admin/advanced-settings/functions-password-strength.php:74, includes/admin/advanced-settings/functions-password-strength.php:109, includes/admin/views/view-page-settings-misc.php:230
 msgid "Medium"
 msgstr ""
 
-#: includes/admin/advanced-settings/functions-password-strength.php:74, includes/admin/advanced-settings/functions-password-strength.php:109, includes/admin/views/view-page-settings-misc.php:216
+#: includes/admin/advanced-settings/functions-password-strength.php:74, includes/admin/advanced-settings/functions-password-strength.php:109, includes/admin/views/view-page-settings-misc.php:231
 msgid "Strong"
 msgstr ""
 
@@ -10068,7 +10072,7 @@ msgstr ""
 msgid "Total Cycles"
 msgstr ""
 
-#: includes/admin/views/view-page-members-add-new-edit-subscription.php:564, includes/admin/views/view-page-settings-misc.php:469
+#: includes/admin/views/view-page-members-add-new-edit-subscription.php:564, includes/admin/views/view-page-settings-misc.php:484
 msgid "Payment Retry"
 msgstr ""
 
@@ -10492,7 +10496,7 @@ msgstr ""
 msgid "reCaptcha"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:20, includes/admin/views/view-page-settings-misc.php:507
+#: includes/admin/views/view-page-settings-misc.php:20, includes/admin/views/view-page-settings-misc.php:522
 msgid "User Role Permissions"
 msgstr ""
 
@@ -10552,267 +10556,275 @@ msgstr ""
 msgid "Disable the admin bar widget of the plugin."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:123
+#: includes/admin/views/view-page-settings-misc.php:124
+msgid "Support Widget"
+msgstr ""
+
+#: includes/admin/views/view-page-settings-misc.php:132
+msgid "Hide the Need Help support widget from the plugin admin pages for all users."
+msgstr ""
+
+#: includes/admin/views/view-page-settings-misc.php:138
 msgid "Honeypot Field"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:131
+#: includes/admin/views/view-page-settings-misc.php:146
 msgid "Add the honeypot field to the PMS Registration form to prevent spambot attacks."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:136, includes/modules/labels-edit/index.php:631, includes/modules/labels-edit/index.php:631
+#: includes/admin/views/view-page-settings-misc.php:151, includes/modules/labels-edit/index.php:631, includes/modules/labels-edit/index.php:631
 msgid "Labels Edit"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:144
+#: includes/admin/views/view-page-settings-misc.php:159
 msgid "Enable the <strong>Labels Edit</strong> functionality in order to change any string that is shown by the plugin."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:149
+#: includes/admin/views/view-page-settings-misc.php:164
 msgid "Dashboard redirect"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:157
+#: includes/admin/views/view-page-settings-misc.php:172
 msgid "By default, regular users cannot access the admin dashboard. This option disables that redirect."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:162
+#: includes/admin/views/view-page-settings-misc.php:177
 msgid "WordPress Date Format"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:170
+#: includes/admin/views/view-page-settings-misc.php:185
 msgid "The date format selected in WordPress Settings --> General will be used for displaying dates."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:176
+#: includes/admin/views/view-page-settings-misc.php:191
 msgid "Marketing Optin"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:184
+#: includes/admin/views/view-page-settings-misc.php:199
 msgid "Opt in to our security and feature updates notifications, and non-sensitive diagnostic tracking."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:189
+#: includes/admin/views/view-page-settings-misc.php:204
 msgid "Enable Password Strength"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:197
+#: includes/admin/views/view-page-settings-misc.php:212
 msgid "Enable the <strong>Password Strength</strong> functionality in order to choose the strength (very weak, weak, good, strong)."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:202
+#: includes/admin/views/view-page-settings-misc.php:217
 msgid "Minimum Password Length"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:205
+#: includes/admin/views/view-page-settings-misc.php:220
 msgid "Enter the minimum characters the password should have. Leave empty for no minimum limit"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:209
+#: includes/admin/views/view-page-settings-misc.php:224
 msgid "Minimum Password Strength"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:213
+#: includes/admin/views/view-page-settings-misc.php:228
 msgid "Very weak"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:219
+#: includes/admin/views/view-page-settings-misc.php:234
 msgid "A stronger password strength will probably force the user to not reuse passwords from other websites."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:227, includes/admin/views/view-page-settings-misc.php:231
+#: includes/admin/views/view-page-settings-misc.php:242, includes/admin/views/view-page-settings-misc.php:246
 msgid "Cleanup Postmeta"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:236
+#: includes/admin/views/view-page-settings-misc.php:251
 msgid "Use this option to clean up the postmeta table from data that was added unnecessarily. This tool should be used only once so it will disappear after it is used."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:245
+#: includes/admin/views/view-page-settings-misc.php:260
 msgid "Subscriptions Settings"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:251
+#: includes/admin/views/view-page-settings-misc.php:266
 msgid "Subscriptions Expiration Date"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:259
+#: includes/admin/views/view-page-settings-misc.php:274
 msgid "Always show Subscriptions Expiration Date."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:262
+#: includes/admin/views/view-page-settings-misc.php:277
 msgid "By default, in certain cases, the Expiration Date when editing a Subscription is hidden. Check this option to make it always appear."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:263
+#: includes/admin/views/view-page-settings-misc.php:278
 msgid "You should only enable this option if you are following the advice of our support team or you are sure that you know what you are doing."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:267
+#: includes/admin/views/view-page-settings-misc.php:282
 msgid "Inactive Subscription Plans"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:275
+#: includes/admin/views/view-page-settings-misc.php:290
 msgid "Include in Content Restriction metabox."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:278
+#: includes/admin/views/view-page-settings-misc.php:293
 msgid "By default, inactive subscription plans are not included in the content restriction metabox. Check this option to include and make them available for selection."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:282
+#: includes/admin/views/view-page-settings-misc.php:297
 msgid "Gateway refund behavior"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:290
+#: includes/admin/views/view-page-settings-misc.php:305
 msgid "Don't expire subscriptions on gateway refund."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:293
+#: includes/admin/views/view-page-settings-misc.php:308
 msgid "When a payment is refunded in the payment gateway, by default the subscription will expire. Check this option to prevent the subscription from expiring automatically."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:297
+#: includes/admin/views/view-page-settings-misc.php:312
 msgid "Cron Jobs"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:302
+#: includes/admin/views/view-page-settings-misc.php:317
 msgid "The plugin will try to register the cron jobs that it uses again."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:308
+#: includes/admin/views/view-page-settings-misc.php:323
 msgid "Scripts"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:311
+#: includes/admin/views/view-page-settings-misc.php:326
 msgid "Load Scripts only on specific pages"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:319
+#: includes/admin/views/view-page-settings-misc.php:334
 msgid "Optimize the loading of scripts that are coming from Paid Member Subscriptions by only adding them on pages that actually use them in order to improve performance."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:324
+#: includes/admin/views/view-page-settings-misc.php:339
 msgid "Specific Pages"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:326
+#: includes/admin/views/view-page-settings-misc.php:341
 msgid "Select pages"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:337
+#: includes/admin/views/view-page-settings-misc.php:352
 msgid "Select the pages where scripts should be loaded. You must select every page that contains a shortcode from Paid Member Subscriptions."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:358
+#: includes/admin/views/view-page-settings-misc.php:373
 msgid "Payment Settings"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:363
+#: includes/admin/views/view-page-settings-misc.php:378
 msgid "Action Scheduler for renewals"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:371
+#: includes/admin/views/view-page-settings-misc.php:386
 msgid "Process recurring subscription renewals through Action Scheduler. Turn this off to use the legacy daily WordPress cron."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:372
+#: includes/admin/views/view-page-settings-misc.php:387
 msgid "Payments are processed hourly instead of daily. This interval can be adjusted through a filter."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:377
+#: includes/admin/views/view-page-settings-misc.php:392
 msgid "Modify renew button output time"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:379
+#: includes/admin/views/view-page-settings-misc.php:394
 msgid "Insert how many days before the subscription expires, should the renewal button be displayed inside the [pms-account] shortcode."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:383
+#: includes/admin/views/view-page-settings-misc.php:398
 msgid "Apply sign-up fees to Upgrades and Downgrades"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:391
+#: includes/admin/views/view-page-settings-misc.php:406
 msgid "Charge users sign-up fees for Subscription Upgrades and Downgrades."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:396
+#: includes/admin/views/view-page-settings-misc.php:411
 msgid "Order Summary"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:403
+#: includes/admin/views/view-page-settings-misc.php:418
 msgid "Display an order summary on checkout forms, even when no add-on requires it."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:411
+#: includes/admin/views/view-page-settings-misc.php:426
 msgid "Disabled Subscription Actions"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:412
+#: includes/admin/views/view-page-settings-misc.php:427
 msgid "Select which subscription actions should be disabled on the [pms-account] shortcode."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:415, includes/views/shortcodes/view-shortcode-account-subscription-details.php:232, add-ons-pro/group-memberships/includes/views/view-shortcode-account-subscriptions-row.php:205
+#: includes/admin/views/view-page-settings-misc.php:430, includes/views/shortcodes/view-shortcode-account-subscription-details.php:232, add-ons-pro/group-memberships/includes/views/view-shortcode-account-subscriptions-row.php:205
 msgid "Change"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:423
+#: includes/admin/views/view-page-settings-misc.php:438
 msgid "Disable CHANGE Subscription Action."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:428, includes/views/shortcodes/view-shortcode-account-subscription-details.php:197, add-ons-pro/group-memberships/includes/views/view-shortcode-account-subscriptions-row.php:169
+#: includes/admin/views/view-page-settings-misc.php:443, includes/views/shortcodes/view-shortcode-account-subscription-details.php:197, add-ons-pro/group-memberships/includes/views/view-shortcode-account-subscriptions-row.php:169
 msgid "Renew"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:436
+#: includes/admin/views/view-page-settings-misc.php:451
 msgid "Disable RENEW Subscription Action."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:449
+#: includes/admin/views/view-page-settings-misc.php:464
 msgid "Disable CANCEL Subscription Action."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:454, includes/views/shortcodes/view-shortcode-account-subscription-details.php:274, includes/views/shortcodes/view-shortcode-account-subscription-details.php:272, add-ons-pro/group-memberships/includes/views/view-shortcode-account-subscriptions-row.php:247, add-ons-pro/group-memberships/includes/views/view-shortcode-account-subscriptions-row.php:245
+#: includes/admin/views/view-page-settings-misc.php:469, includes/views/shortcodes/view-shortcode-account-subscription-details.php:274, includes/views/shortcodes/view-shortcode-account-subscription-details.php:272, add-ons-pro/group-memberships/includes/views/view-shortcode-account-subscriptions-row.php:247, add-ons-pro/group-memberships/includes/views/view-shortcode-account-subscriptions-row.php:245
 msgid "Abandon"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:462
+#: includes/admin/views/view-page-settings-misc.php:477
 msgid "Disable ABANDON Subscription Action."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:472
+#: includes/admin/views/view-page-settings-misc.php:487
 msgid "Maximum number of retries"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:474
+#: includes/admin/views/view-page-settings-misc.php:489
 msgid "Enter how many retries the payment retry functionality should attempt."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:478
+#: includes/admin/views/view-page-settings-misc.php:493
 msgid "Retry Interval"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:480
+#: includes/admin/views/view-page-settings-misc.php:495
 msgid "Enter the interval in days between retries for the payment retry functionality."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:487
+#: includes/admin/views/view-page-settings-misc.php:502
 msgid "Status of the subscription while retrying"
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:493
+#: includes/admin/views/view-page-settings-misc.php:508
 msgid "Select the status of the subscription while retrying. By default, the subscription will be set to expired."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:510
+#: includes/admin/views/view-page-settings-misc.php:525
 msgid "Grant non-administrator roles access to specific Paid Member Subscriptions admin areas. PMS Settings is not available here."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:576
+#: includes/admin/views/view-page-settings-misc.php:591
 msgid "No non-administrator user roles found."
 msgstr ""
 
-#: includes/admin/views/view-page-settings-misc.php:521, includes/admin/views/view-page-settings-misc.php:522
+#: includes/admin/views/view-page-settings-misc.php:536, includes/admin/views/view-page-settings-misc.php:537
 msgid "Select a user role"
 msgstr ""
 
@@ -14213,7 +14225,7 @@ msgid "Please complete the reCaptcha."
 msgstr ""
 
 #: includes/modules/recaptcha/includes/functions-field-validate.php:37
-msgid "reCAPTCHA could not be verified. Please reload the page and try again."
+msgid "reCAPTCHA could not be verified. If your cookie settings or a browser extension block reCAPTCHA, allow it, then reload the page and try again."
 msgstr ""
 
 #: includes/modules/recaptcha/includes/functions-field-validate.php:125

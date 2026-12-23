@@ -870,20 +870,21 @@ function pms_is_product_purchasable( $product = '' ){
     // Get subscription plans that can purchase this product
     $user_status                = get_post_meta( $product_id, 'pms-purchase-restrict-user-status', true );
     $product_subscription_plans = get_post_meta( $product_id, 'pms-purchase-restrict-subscription-plan' );
+    $all_subscription_plans     = get_post_meta( $product_id, 'pms-purchase-restrict-all-subscription-plans', true );
 
-    if( empty( $user_status ) && empty( $product_subscription_plans ) ) {
+    if( empty( $user_status ) && empty( $product_subscription_plans ) && empty( $all_subscription_plans ) ) {
         //everyone can purchase
         return true;
 
-    } else if( !empty( $product_subscription_plans ) && is_user_logged_in() ) {
+    } else if( ( !empty( $product_subscription_plans ) || !empty( $all_subscription_plans ) ) && is_user_logged_in() ) {
 
-        if ( pms_is_member( $user_ID, $product_subscription_plans ) )
+        if ( ( $all_subscription_plans == 'all' && pms_is_member( $user_ID ) ) || pms_is_member( $user_ID, $product_subscription_plans ) )
             return true;
         else
             return false;
 
     } else if ( !is_user_logged_in() && (
-                ( !empty( $user_status ) && $user_status == 'loggedin' ) || ( !empty( $product_subscription_plans ) )
+                ( !empty( $user_status ) && $user_status == 'loggedin' ) || ( !empty( $product_subscription_plans ) ) || ( !empty( $all_subscription_plans ) )
             ) ) {
 
         return false;

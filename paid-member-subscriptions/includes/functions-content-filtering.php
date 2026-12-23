@@ -62,7 +62,7 @@ function pms_filter_content( $content, $post = null ) {
             return $message === $content ? $content : do_shortcode( $message );
         }
 
-    } else if( ( !empty( $user_status ) && $user_status == 'loggedin' ) || !empty( $post_subscription_plans ) ) {
+    } else if( ( !empty( $user_status ) && $user_status == 'loggedin' ) || !empty( $post_subscription_plans ) || !empty( $all_subscription_plans ) ) {
 
         if( !is_user_logged_in() ){
 
@@ -259,6 +259,32 @@ function pms_filter_rest_attachment_filename( $response, $post ) {
 
 }
 add_filter( 'rest_prepare_attachment', 'pms_filter_rest_attachment_filename', 10, 2 );
+
+
+/**
+ * Returns an empty title for a restricted attachment, because WordPress builds that title from the name of the uploaded file
+ *
+ * @param string      $title
+ * @param int|WP_Post $post
+ *
+ * @return string
+ *
+ */
+function pms_filter_attachment_title( $title, $post = 0 ) {
+
+    if( is_admin() || empty( $post ) )
+        return $title;
+
+    $post = get_post( $post );
+
+    if( ! empty( $post ) && $post->post_type === 'attachment' && pms_is_post_restricted( $post->ID ) )
+        return '';
+
+    return $title;
+
+}
+add_filter( 'the_title', 'pms_filter_attachment_title', 10, 2 );
+add_filter( 'single_post_title', 'pms_filter_attachment_title', 10, 2 );
 
 
 /**
@@ -527,6 +553,123 @@ function pms_filter_restricted_post_excerpt( $excerpt, $post = null ) {
 
 }
 add_filter( 'get_the_excerpt', 'pms_filter_restricted_post_excerpt', 9, 2 );
+
+
+/**
+ * Wraps the render callback of the Latest Posts block, so the filters below know when one of its renders is running,
+ * and puts the restriction messages in place of the placeholders that pms_latest_posts_restricted_message() handed to core
+ *
+ * @param array  $args
+ * @param string $block_type
+ *
+ * @return array
+ *
+ */
+function pms_wrap_latest_posts_block_render( $args, $block_type ) {
+
+    if( $block_type !== 'core/latest-posts' || empty( $args['render_callback'] ) || ! is_callable( $args['render_callback'] ) )
+        return $args;
+
+    $render_callback = $args['render_callback'];
+
+    $args['render_callback'] = function( $attributes, $content = '', $block = null ) use ( $render_callback ) {
+
+        global $pms_latest_posts_attributes, $pms_latest_posts_query_pending, $pms_latest_posts_restricted_output, $pms_latest_posts_restricted_messages;
+
+        $previous_attributes    = $pms_latest_posts_attributes;
+        $previous_query_pending = $pms_latest_posts_query_pending;
+        $previous_messages      = $pms_latest_posts_restricted_messages;
+
+        $pms_latest_posts_attributes          = $attributes;
+        $pms_latest_posts_query_pending       = true;
+        $pms_latest_posts_restricted_messages = array();
+
+        try {
+            $output = call_user_func( $render_callback, $attributes, $content, $block );
+
+            return is_string( $output ) ? strtr( $output, $pms_latest_posts_restricted_messages ) : $output;
+        } finally {
+            $pms_latest_posts_attributes          = $previous_attributes;
+            $pms_latest_posts_query_pending       = $previous_query_pending;
+            $pms_latest_posts_restricted_messages = $previous_messages;
+            $pms_latest_posts_restricted_output   = null;
+        }
+
+    };
+
+    return $args;
+
+}
+add_filter( 'register_block_type_args', 'pms_wrap_latest_posts_block_render', 10, 2 );
+
+
+/**
+ * Reports a restricted post as password protected while a Latest Posts block renders its full content
+ *
+ * Core builds that content without the_content, and post_password_required() is the only check it runs on each post
+ * before it does, in every version. The restriction output is kept for pms_latest_posts_restricted_message() to swap in.
+ *
+ * @param bool         $required
+ * @param WP_Post|null $post
+ *
+ * @return bool
+ *
+ */
+function pms_latest_posts_password_required( $required, $post = null ) {
+
+    global $pms_latest_posts_attributes, $pms_latest_posts_restricted_output;
+
+    if( empty( $pms_latest_posts_attributes['displayPostContent'] ) || ! isset( $pms_latest_posts_attributes['displayPostContentRadio'] ) || $pms_latest_posts_attributes['displayPostContentRadio'] !== 'full_post' )
+        return $required;
+
+    // A later filter can turn this answer back to false, and then core never asks for the message.
+    $pms_latest_posts_restricted_output = null;
+
+    if( $required || ! $post instanceof WP_Post || ! pms_is_post_restricted( $post->ID ) )
+        return $required;
+
+    // The same filters pms_is_post_restricted() asks, so add-on rules (Global Content Restriction, Content Dripping) give their own message
+    $output = apply_filters( 'pms_post_restricted_check', $post->post_content, $post );
+
+    $pms_latest_posts_restricted_output = $output === $post->post_content ? '' : $output;
+
+    return true;
+
+}
+add_filter( 'post_password_required', 'pms_latest_posts_password_required', 10, 2 );
+
+
+/**
+ * Replaces the password protected notice that the Latest Posts block prints for a restricted post with a placeholder,
+ * which pms_wrap_latest_posts_block_render() swaps for the restriction message once the block has rendered
+ *
+ * It runs on gettext_default, after every gettext filter, so translation plugins that store what they see there
+ * (TranslatePress) only see core's notice. The message never passes through gettext, and on cores that run the full
+ * content through wp_kses_post() only the plain text placeholder does, so a form in the message keeps its fields.
+ *
+ * @param string $translation
+ * @param string $text
+ *
+ * @return string
+ *
+ */
+function pms_latest_posts_restricted_message( $translation, $text ) {
+
+    global $pms_latest_posts_restricted_output, $pms_latest_posts_restricted_messages;
+
+    if( $pms_latest_posts_restricted_output === null || $text !== 'This content is password protected.' )
+        return $translation;
+
+    $placeholder = 'pms-latest-posts-restricted-' . md5( uniqid( '', true ) );
+
+    $pms_latest_posts_restricted_messages[ $placeholder ] = $pms_latest_posts_restricted_output;
+
+    $pms_latest_posts_restricted_output = null;
+
+    return $placeholder;
+
+}
+add_filter( 'gettext_default', 'pms_latest_posts_restricted_message', 10, 2 );
 
 
 /**

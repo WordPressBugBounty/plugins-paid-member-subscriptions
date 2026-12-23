@@ -1369,6 +1369,7 @@
 <?php __("Toggle support chat", "paid-member-subscriptions"); ?>
 <?php __("Ask the community", "paid-member-subscriptions"); ?>
 <?php __("Close", "paid-member-subscriptions"); ?>
+<?php __("Don't show this again", "paid-member-subscriptions"); ?>
 <?php __("Unauthorized", "paid-member-subscriptions"); ?>
 <?php __("Empty feed response", "paid-member-subscriptions"); ?>
 <?php __("Unable to parse feed", "paid-member-subscriptions"); ?>
@@ -2647,6 +2648,8 @@
 <?php __("Remove the admin bar from all logged in users except Administrators.", "paid-member-subscriptions"); ?>
 <?php __("Admin Bar Widget", "paid-member-subscriptions"); ?>
 <?php __("Disable the admin bar widget of the plugin.", "paid-member-subscriptions"); ?>
+<?php __("Support Widget", "paid-member-subscriptions"); ?>
+<?php __("Hide the Need Help support widget from the plugin admin pages for all users.", "paid-member-subscriptions"); ?>
 <?php __("Honeypot Field", "paid-member-subscriptions"); ?>
 <?php __("Add the honeypot field to the PMS Registration form to prevent spambot attacks.", "paid-member-subscriptions"); ?>
 <?php __("Labels Edit", "paid-member-subscriptions"); ?>
@@ -3564,7 +3567,7 @@
 <?php __("Import successfully!", "paid-member-subscriptions"); ?>
 <?php __("Page will refresh in 3 seconds...", "paid-member-subscriptions"); ?>
 <?php __("Please complete the reCaptcha.", "paid-member-subscriptions"); ?>
-<?php __("reCAPTCHA could not be verified. Please reload the page and try again.", "paid-member-subscriptions"); ?>
+<?php __("reCAPTCHA could not be verified. If your cookie settings or a browser extension block reCAPTCHA, allow it, then reload the page and try again.", "paid-member-subscriptions"); ?>
 <?php __("Could not validate reCAPTCHA. Please complete it again.", "paid-member-subscriptions"); ?>
 <?php __("Could not validate reCAPTCHA. Please try again.", "paid-member-subscriptions"); ?>
 <?php __("Click the BACK button on your browser, and try again.", "paid-member-subscriptions"); ?>

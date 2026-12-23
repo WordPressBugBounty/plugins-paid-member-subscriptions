@@ -412,7 +412,7 @@ function pms_output_subscription_plans( $include = array(), $exclude_id_group = 
             $plan_description = apply_filters( 'pms_output_subscription_plan_description', !empty( $subscription_plan->description ) ? htmlspecialchars_decode( esc_html( $subscription_plan->description ) ) : '', $subscription_plan );
 
             if ( !empty( $plan_description ) ) {
-                $subscription_plan_output .= '<div class="pms-subscription-plan-description">' . $plan_description . '</div>';
+                $subscription_plan_output .= '<div class="pms-subscription-plan-description">' . wp_kses_post( $plan_description ) . '</div>';
             }
 
             $subscription_plan_output .= '</div>';
@@ -481,7 +481,7 @@ function pms_output_subscription_plans( $include = array(), $exclude_id_group = 
                         $plan_description = apply_filters( 'pms_output_subscription_plan_description', !empty( $subscription_plan->description ) ? htmlspecialchars_decode( esc_html( $subscription_plan->description ) ) : '', $subscription_plan );
 
                         if ( !empty( $plan_description ) ) {
-                            $subscription_plan_output .= '<div class="pms-subscription-plan-description">' . $plan_description . '</div>';
+                            $subscription_plan_output .= '<div class="pms-subscription-plan-description">' . wp_kses_post( $plan_description ) . '</div>';
                         }
 
                         $subscription_plan_output .= '</div>';

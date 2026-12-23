@@ -34,7 +34,7 @@ function pms_recaptcha_field_validate( $form_location = 'register' ) {
         // Discard empty solution submissions. A missing token fails closed: there is no page-printed
         // value that proves a real visitor, so any such "fallback" nonce is readable by bots too.
         if ($recaptcha_response_field == null || strlen($recaptcha_response_field) == 0) {
-            pms_errors()->add( 'recaptcha-' . $form_location, esc_html__( 'reCAPTCHA could not be verified. Please reload the page and try again.', 'paid-member-subscriptions' ) );
+            pms_errors()->add( 'recaptcha-' . $form_location, esc_html__( 'reCAPTCHA could not be verified. If your cookie settings or a browser extension block reCAPTCHA, allow it, then reload the page and try again.', 'paid-member-subscriptions' ) );
             return false;
         }
 

@@ -222,7 +222,7 @@ function pms_ld_is_courses_archive_restricted() {
         else
             return $result = true;
 
-    } elseif ( ( ! empty( $user_status ) && $user_status === 'loggedin' ) || ! empty( $subscription_plans ) ) {
+    } elseif ( ( ! empty( $user_status ) && $user_status === 'loggedin' ) || ! empty( $subscription_plans ) || ! empty( $all_plans ) ) {
 
         if ( ! is_user_logged_in() )
             return $result = true;
